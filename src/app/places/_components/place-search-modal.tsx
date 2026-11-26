@@ -3,8 +3,9 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { type ReactNode, useRef, useState } from 'react';
 
+import { RegionFilterColumns } from '@/features/region-filter';
 import { cn } from '@/shared/lib';
-import { Button, Chip, Icon, ModalBackdrop, ModalTitle, RegionRow } from '@/shared/ui';
+import { Button, Chip, Icon, ModalBackdrop, ModalTitle } from '@/shared/ui';
 
 import {
   MAX_PLACE_FILTERS,
@@ -52,20 +53,9 @@ export function PlaceSearchModal({
     draftFilters,
     selectedCount,
     regionFilterCount,
-    activeRegionId,
-    selectedRegion,
-    districtIds,
-    districtGroups,
-    activeDistrictId,
-    activeDistrict,
-    isWholeRegionSelected,
-    isWholeRegionDisabled,
-    isDistrictDisabled,
+    regionGuard,
     setDraftFilters,
-    selectRegion,
-    selectDistrict,
-    toggleWholeRegion,
-    toggleDistrict,
+    setRegionSelections,
     toggleConcept,
     clearConcepts,
     resetFilters,
@@ -131,96 +121,12 @@ export function PlaceSearchModal({
               {activeTab === 'region' ? (
                 <div className="flex flex-col gap-20">
                   {regionNotice}
-                  <div
-                    className="grid min-h-0 grid-cols-1 overflow-hidden rounded-2xl border border-border-default sm:h-[330px] sm:grid-cols-3"
-                    data-slot="region-columns"
-                  >
-                    <div className="flex h-[180px] min-h-0 min-w-0 flex-col border-b border-border-default sm:h-auto sm:border-r sm:border-b-0">
-                      <p className="flex h-40 shrink-0 items-center px-16 text-caption-c1 text-text-tertiary">
-                        시/도
-                      </p>
-                      <div className="min-h-0 overflow-y-auto">
-                        {regions.map((region) => (
-                          <button
-                            className={cn(
-                              'flex h-48 w-full shrink-0 cursor-pointer items-center px-16 text-left text-body-b2 text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-border-active focus-visible:ring-inset',
-                              activeRegionId === region.id && 'bg-surface-subtle',
-                            )}
-                            aria-current={activeRegionId === region.id ? 'true' : undefined}
-                            key={region.id}
-                            onClick={() => selectRegion(region.id)}
-                            type="button"
-                          >
-                            <span className="truncate">{region.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex h-[220px] min-h-0 min-w-0 flex-col border-b border-border-default sm:h-auto sm:border-r sm:border-b-0">
-                      <div className="flex h-40 shrink-0 items-center gap-8 px-16 text-text-tertiary">
-                        <span className="shrink-0 text-caption-c1">시/군/구</span>
-                        <span className="min-w-0 truncate text-caption-c2">최대 3개 선택</span>
-                      </div>
-                      <div className="min-h-0 overflow-y-auto">
-                        {selectedRegion ? (
-                          <>
-                            <RegionRow
-                              label="전체"
-                              checked={isWholeRegionSelected}
-                              checkDisabled={isWholeRegionDisabled}
-                              onCheckedChange={toggleWholeRegion}
-                            />
-                            {districtGroups.length === 0 ? (
-                              <p className="px-16 py-12 text-caption-c2 text-text-tertiary">
-                                선택할 시/군/구가 없어요. 시/도 전체로 검색할 수 있어요.
-                              </p>
-                            ) : null}
-                            {districtGroups.map(({ district, children }) => {
-                              const checked = districtIds.includes(district.id);
-                              return (
-                                <RegionRow
-                                  key={district.id}
-                                  label={district.label}
-                                  checked={checked}
-                                  checkDisabled={isDistrictDisabled(district.id)}
-                                  onCheckedChange={() => toggleDistrict(district.id)}
-                                  onNavigate={
-                                    children.length ? () => selectDistrict(district.id) : undefined
-                                  }
-                                  selected={activeDistrictId === district.id}
-                                />
-                              );
-                            })}
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="flex h-[120px] min-h-0 min-w-0 flex-col sm:h-auto">
-                      <p className="flex h-40 shrink-0 items-center px-16 text-caption-c1 text-text-tertiary">
-                        세부 지역
-                      </p>
-                      <div className="min-h-0 overflow-y-auto">
-                        {activeDistrict?.children.length ? (
-                          activeDistrict.children.map((child) => {
-                            const checked = districtIds.includes(child.id);
-                            return (
-                              <RegionRow
-                                key={child.id}
-                                label={child.shortLabel ?? child.label}
-                                checked={checked}
-                                checkDisabled={isDistrictDisabled(child.id)}
-                                onCheckedChange={() => toggleDistrict(child.id)}
-                              />
-                            );
-                          })
-                        ) : (
-                          <p className="px-16 py-12 text-caption-c2 text-text-tertiary">
-                            세부 지역 정보가 제공되지 않아요
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  <RegionFilterColumns
+                    isAllowed={regionGuard}
+                    onChange={setRegionSelections}
+                    regions={regions}
+                    selections={draftFilters.regions}
+                  />
                 </div>
               ) : (
                 <FilterGroup label="카테고리">
