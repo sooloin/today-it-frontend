@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { cn } from '@/shared/lib';
+
 import { Card } from './card';
 import { Icon } from './icon';
 import { Tag } from './tag';
@@ -11,6 +13,12 @@ export interface CourseListItemProps {
   date: string;
   likes: number;
   image?: ReactNode;
+  /**
+   * 카드 크기 (기본값: `md`)
+   * - `md`: 장소 상세 코스 목록 (표지 268px, 최소 높이 458px)
+   * - `sm`: 코스 검색 결과 그리드 (표지 224px, 최소 높이 376px)
+   */
+  size?: 'md' | 'sm';
   onClick: () => void;
 }
 
@@ -26,12 +34,17 @@ export function CourseListItem({
   date,
   likes,
   image,
+  size = 'md',
   onClick,
 }: CourseListItemProps) {
   return (
     <Card
       as="article"
-      className="min-h-[458px] gap-0 rounded-xl border-0 px-12 pt-12 pb-8 shadow-md"
+      className={cn(
+        'gap-0 rounded-xl border-0 px-12 pt-12 pb-8 shadow-md',
+        size === 'sm' ? 'min-h-[376px]' : 'min-h-[458px]',
+      )}
+      data-size={size}
       data-slot="course-list-item"
     >
       <button
@@ -42,7 +55,10 @@ export function CourseListItem({
       >
         <span
           aria-hidden={!image || undefined}
-          className="relative h-[268px] overflow-hidden rounded-lg bg-surface-placeholder"
+          className={cn(
+            'relative overflow-hidden rounded-lg bg-surface-placeholder',
+            size === 'sm' ? 'h-[224px]' : 'h-[268px]',
+          )}
         >
           {image}
         </span>
