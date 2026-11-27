@@ -15,8 +15,12 @@ export interface CourseSummary {
   title: string;
   /** 코스 지역 표시 이름 (예: 서울 성동구 성수동) */
   region: string;
+  /** 지역 필터에 쓰는 시/도·시/군/구 코드 (지역 API 코드와 같음) */
+  location: { regionId: string; districtId: string };
   /** 소요 시간 표시 이름 (예: 3시간) */
   durationLabel: string;
+  /** 소요 시간(분). 시간 필터에 사용합니다. */
+  durationMinutes: number;
   /** 코스 콘셉트 이름 목록 */
   concepts: readonly string[];
   coverImageSrc?: string;
@@ -61,4 +65,13 @@ export function getCourseCardTags(course: Pick<CourseSummary, 'durationLabel' | 
 export function formatCourseDate(date: string) {
   const match = isoDatePattern.exec(date);
   return match ? `${match[1]}.${match[2]}.${match[3]}` : '';
+}
+
+/**
+ * 코스 지역 표시 이름에서 가장 작은 지역(동) 이름을 반환합니다.
+ * @param region 코스 지역 표시 이름 (예: 서울 성동구 성수동)
+ * @returns 마지막 지역 이름 (예: 성수동)
+ */
+export function getCourseNeighborhood(region: string) {
+  return region.trim().split(/\s+/).at(-1) ?? '';
 }
