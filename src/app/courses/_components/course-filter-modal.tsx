@@ -67,7 +67,8 @@ export function CourseFilterModal({
     regionsReady ? regions : undefined,
   );
   const selectedCount = getCourseFilterCount(draftFilters);
-  const canSubmit = Boolean(query.trim() || selectedCount) && regionsReady;
+  // 피그마 주석: 선택한 필터가 있을 때만 [코스 보기]를 누를 수 있다.
+  const canSubmit = selectedCount > 0 && regionsReady;
 
   function submit() {
     if (canSubmit) onSubmit(query, draftFilters);

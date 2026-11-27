@@ -18,6 +18,7 @@ export interface RegionFilterColumnsProps {
 /**
  * 피그마 `Search/Region Columns`의 시/도 · 시/군/구 · 세부 지역 3열 선택 영역입니다.
  *
+ * 처음에는 고른 시/도만 펼치고, 고른 것이 없으면 2열에 "시/도를 먼저 선택해주세요"를 보입니다.
  * 시/군/구는 시/도 전체를 포함해 최대 3개까지 고를 수 있고, 하위 지역이 있는 시/군/구는
  * ›를 눌러 3열에서 세부 지역을 고릅니다. 장소와 코스 필터 팝업이 함께 사용합니다.
  */
@@ -107,7 +108,11 @@ export function RegionFilterColumns({
                 );
               })}
             </>
-          ) : null}
+          ) : (
+            <p className="px-16 py-12 text-center text-caption-c2 text-text-muted sm:pt-[120px]">
+              시/도를 먼저 선택해주세요
+            </p>
+          )}
         </div>
       </div>
       <div className="flex h-[120px] min-h-0 min-w-0 flex-col sm:h-auto">

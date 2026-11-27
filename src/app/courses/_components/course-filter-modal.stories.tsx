@@ -25,6 +25,43 @@ type Story = StoryObj<typeof meta>;
 
 const dialog = () => screen.findByRole('dialog', { name: '코스 필터' });
 
+/** 선택 전(피그마 4795:12619): 시/도를 펼치지 않고 안내 문구를 보이며, 선택한 필터가 없으면 [코스 보기]를 막습니다. */
+export const BeforeSelection: Story = {
+  args: { query: '성수' },
+  play: async () => {
+    const modal = within(await dialog());
+    await expect(modal.getByText('시/도를 먼저 선택해주세요')).toBeInTheDocument();
+    await expect(
+      modal.getByText('하위 지역이 있는 시/군/구를 선택하면 보여요'),
+    ).toBeInTheDocument();
+    await expect(modal.queryByRole('checkbox', { name: '전체' })).toBeNull();
+    await expect(modal.getByText('0 / 6')).toBeInTheDocument();
+    await expect(modal.getByRole('button', { name: '코스 보기' })).toBeDisabled();
+    await userEvent.click(modal.getByRole('button', { name: '서울' }));
+    await expect(modal.getByRole('button', { name: '서울' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await userEvent.click(modal.getByRole('checkbox', { name: '종로구' }));
+    await expect(modal.getByRole('button', { name: '코스 보기' })).toBeEnabled();
+  },
+};
+
+/** 이미 고른 지역이 있으면 그 시/도를 펼친 채 엽니다. */
+export const OpensSelectedRegion: Story = {
+  args: {
+    initialFilters: { ...emptyCourseFilters, regions: [{ regionId: '41', districtIds: ['110'] }] },
+  },
+  play: async () => {
+    const modal = within(await dialog());
+    await expect(modal.getByRole('button', { name: '경기' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await expect(modal.getByRole('checkbox', { name: '수원시' })).toBeInTheDocument();
+  },
+};
+
 /** 지역 선택: 경기 → 전체를 고르면 "경기 전체" 칩이 생기고 1 / 6이 됩니다. */
 export const RegionWhole: Story = {
   play: async () => {
@@ -41,6 +78,7 @@ export const RegionWhole: Story = {
 export const RegionDistrictLimit: Story = {
   play: async () => {
     const modal = within(await dialog());
+    await userEvent.click(modal.getByRole('button', { name: '서울' }));
     for (const name of ['종로구', '중구', '용산구']) {
       await userEvent.click(modal.getByRole('checkbox', { name }));
     }
@@ -133,11 +171,12 @@ export const MaxFiltersAndSubmit: Story = {
   },
 };
 
-/** [선택 초기화]는 팝업 안 선택만 비웁니다. 조건이 없으면 [코스 보기]를 누를 수 없습니다. */
+/** [선택 초기화]는 팝업 안 선택만 비웁니다. 선택한 필터가 없으면 검색어가 있어도 [코스 보기]를 누를 수 없습니다. */
 export const ResetSelection: Story = {
   args: {
     initialFilters: { ...emptyCourseFilters, conceptIds: ['romantic'] },
     initialTab: 'concept',
+    query: '성수',
   },
   play: async ({ args }) => {
     const modal = within(await dialog());

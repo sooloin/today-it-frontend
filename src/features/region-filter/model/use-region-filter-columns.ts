@@ -32,12 +32,11 @@ export function useRegionFilterColumns({
   isAllowed,
 }: UseRegionFilterColumnsOptions) {
   const regionSelection = selections[0];
+  // 피그마 "선택 전": 고른 시/도가 없으면 아무 시/도도 펼치지 않고 2열에 안내 문구를 보인다.
   const [viewRegionId, setViewRegionId] = useState<string | null>(
-    regionSelection?.regionId ?? regions[0]?.id ?? null,
+    regionSelection?.regionId ?? null,
   );
-  const activeRegionId = regions.some((region) => region.id === viewRegionId)
-    ? viewRegionId
-    : (regions[0]?.id ?? null);
+  const activeRegionId = regions.some((region) => region.id === viewRegionId) ? viewRegionId : null;
   const selectedRegion = regions.find((region) => region.id === activeRegionId);
   const districtGroups = selectedRegion ? getRegionDistrictGroups(selectedRegion) : [];
   const [viewDistrictId, setViewDistrictId] = useState<string | null>(null);
