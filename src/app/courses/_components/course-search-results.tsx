@@ -223,7 +223,8 @@ export function CourseSearchResults({
           )}
         </section>
       </main>
-      <ScrollTopButton />
+      {/* 피그마 빈 결과·오류 프레임에는 TOP 버튼이 없어 결과가 있을 때만 둔다. */}
+      {!isLoading && !isEmpty ? <ScrollTopButton /> : null}
     </>
   );
 }

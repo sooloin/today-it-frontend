@@ -2,7 +2,7 @@
 
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 
 import type { RegionOption } from '@/features/region-filter';
 import type { Region } from '@/shared/api';
@@ -33,6 +33,8 @@ export interface CourseSearchControlsProps {
   /** 결과 화면처럼 바깥에서 팝업을 열어야 할 때 넘깁니다. 없으면 스스로 관리합니다. */
   openPanel?: CourseSearchPanel | null;
   onOpenPanelChange?: (panel: CourseSearchPanel | null) => void;
+  /** 바깥(예: 빈 결과의 [필터 수정])에서 연 팝업을 닫을 때 포커스를 돌려줄 요소 */
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -47,6 +49,7 @@ export function CourseSearchControls({
   sort = 'POPULAR',
   openPanel: controlledPanel,
   onOpenPanelChange,
+  returnFocusRef,
 }: CourseSearchControlsProps) {
   const router = useRouter();
   const { regionsQuery, regions } = useCourseRegions();
@@ -76,6 +79,7 @@ export function CourseSearchControls({
       return;
     }
     lastTriggerRef.current = panel;
+    if (returnFocusRef) returnFocusRef.current = null;
     setOpenPanel(panel);
   }
 
@@ -85,10 +89,13 @@ export function CourseSearchControls({
    */
   function close(returnTab?: CourseFilterTab) {
     const target = returnTab ?? lastTriggerRef.current;
+    const externalTrigger = returnTab ? null : returnFocusRef?.current;
+    if (returnFocusRef) returnFocusRef.current = null;
     ignoreRestoredFocus.current = true;
     setOpenPanel(null);
     requestAnimationFrame(() => {
-      if (target === 'search') searchTriggerRef.current?.querySelector('input')?.focus();
+      if (externalTrigger?.isConnected) externalTrigger.focus();
+      else if (target === 'search') searchTriggerRef.current?.querySelector('input')?.focus();
       else tabRefs[target].current?.focus();
       ignoreRestoredFocus.current = false;
     });

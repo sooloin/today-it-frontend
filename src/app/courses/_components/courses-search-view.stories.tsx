@@ -82,6 +82,9 @@ export const EmptyEditFilters: Story = {
       'true',
     );
     await expect(modal.getByText('2 / 6')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(canvas.getByRole('button', { name: '필터 수정' })).toHaveFocus());
+    await expect(canvas.queryByRole('button', { name: '맨 위로 이동' })).toBeNull();
   },
 };
 

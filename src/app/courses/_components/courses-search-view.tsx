@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { courseSearchQueryOptions } from '../_api/course-search';
 import {
@@ -36,6 +36,8 @@ export function CoursesSearchView({ query, initialFilters, sort, viewer }: Cours
   const router = useRouter();
   const { regionsQuery, regions } = useCourseRegions();
   const [openPanel, setOpenPanel] = useState<CourseSearchPanel | null>(null);
+  /** [필터 수정]으로 연 필터 팝업을 닫으면 그 버튼으로 포커스를 돌려준다. */
+  const editTriggerRef = useRef<HTMLElement | null>(null);
   const needsRegions = initialFilters.regions.length > 0;
   const regionsReady = !needsRegions || regions !== undefined;
   const filters = validateCourseFilters(initialFilters, regions);
@@ -56,6 +58,7 @@ export function CoursesSearchView({ query, initialFilters, sort, viewer }: Cours
         onOpenPanelChange={setOpenPanel}
         openPanel={openPanel}
         query={query}
+        returnFocusRef={editTriggerRef}
         sort={sort}
         viewer={viewer}
       />
@@ -65,7 +68,11 @@ export function CoursesSearchView({ query, initialFilters, sort, viewer }: Cours
         isError={isRegionsError || coursesQuery.isError}
         isLoading={!isRegionsError && (!regionsReady || coursesQuery.isPending)}
         onCourseClick={(course) => router.push(`/courses/${encodeURIComponent(course.id)}`)}
-        onEditFilters={() => setOpenPanel('region')}
+        onEditFilters={() => {
+          editTriggerRef.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          setOpenPanel('region');
+        }}
         onRetry={() => {
           if (isRegionsError) void regionsQuery.refetch();
           else void coursesQuery.refetch();

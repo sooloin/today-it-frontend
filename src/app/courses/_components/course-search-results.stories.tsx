@@ -46,6 +46,7 @@ export const FilterResult: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { level: 1, name: '필터 검색 결과' })).toBeVisible();
     await expect(canvas.getByText('8개의 코스를 찾았어요')).toBeVisible();
+    await expect(canvas.getByRole('button', { name: '맨 위로 이동' })).toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: '수원시 필터 해제' })).toBeVisible();
     await expect(canvas.getAllByRole('listitem')).toHaveLength(8);
 
