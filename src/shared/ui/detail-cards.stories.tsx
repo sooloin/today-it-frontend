@@ -69,6 +69,28 @@ export const Course: Story = {
     </div>
   ),
 };
+/** 코스 검색 결과용 작은 카드입니다. */
+export const CourseSmall: Story = {
+  render: () => (
+    <div className="w-[336px] max-w-full">
+      <CourseListItem
+        name="행궁동 로맨틱 산책 코스"
+        region="행궁동"
+        tags={['3시간', '로맨틱']}
+        date="2026.10.12"
+        likes={128}
+        onClick={fn()}
+        size="sm"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector('[data-slot="course-list-item"]')!;
+    const cover = card.querySelector('button > span')!;
+    await expect(cover.getBoundingClientRect().height).toBe(224);
+    await expect(card.getBoundingClientRect().height).toBeGreaterThanOrEqual(376);
+  },
+};
 export const Surface: Story = {
   render: () => (
     <Card>

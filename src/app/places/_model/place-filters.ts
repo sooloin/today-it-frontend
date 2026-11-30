@@ -1,11 +1,29 @@
-import type { PlaceCategory, PlacesParams, Region } from '@/shared/api';
+import {
+  appendRegionSearchParams,
+  getDistrictLabel,
+  getRegionDistrictGroups,
+  getRegionLabel,
+  getRegionSelectionCount,
+  matchesRegionSelections,
+  normalizeRegionSelections,
+  type RegionDistrictGroup,
+  type RegionOption,
+  type RegionSelection,
+  type RegionSelectionGuard,
+  setRegionSelection,
+  toggleGroupedRegionDistrict,
+  toggleRegionDistrict,
+  toggleWholeRegion,
+  toRegionApiParams,
+  toRegionOptions,
+} from '@/features/region-filter';
+import type { PlaceCategory, PlacesParams } from '@/shared/api';
 
 import type { PlaceSummary } from './place';
 
-export interface PlaceRegionSelection {
-  regionId: string;
-  districtIds: string[];
-}
+export type PlaceRegionSelection = RegionSelection;
+export type { RegionOption };
+export { getDistrictLabel, getRegionLabel };
 
 export type PlaceSort = NonNullable<PlacesParams['sort']>;
 
@@ -18,113 +36,16 @@ export interface PlaceFilterState {
   conceptIds: string[];
 }
 
-/** 시/도 식별자와 표시 이름 및 평면 구/군 목록 */
-export interface RegionOption {
-  id: string;
-  label: string;
-  districts: readonly { id: string; label: string; parentId?: string; shortLabel?: string }[];
-}
-
 /** 2열 시/군/구 항목과 3열 세부 지역 하위 목록 묶음 */
-export interface PlaceDistrictGroup {
-  district: RegionOption['districts'][number];
-  children: readonly RegionOption['districts'][number][];
-}
+export type PlaceDistrictGroup = RegionDistrictGroup;
 
-/**
- * 시/도의 구/군 목록을 `parentId` 기준으로 2열 시/군/구와 3열 세부 지역 그룹으로 묶는다.
- * 부모가 없는 항목은 단독 그룹으로 유지하고, 자식 항목은 부모의 `children` 배열로 분류한다.
- *
- * @param region 구/군 목록이 포함된 시/도 옵션
- * @returns 2열 시/군/구 및 3열 세부 지역 계층 그룹 목록
- */
-export function getPlaceDistrictGroups(region: RegionOption): PlaceDistrictGroup[] {
-  const groups = region.districts.map((district) => ({
-    district,
-    children: [] as RegionOption['districts'][number][],
-  }));
-  const byId = new Map(groups.map((group) => [group.district.id, group]));
-  return groups.filter((group) => {
-    const parentId = group.district.parentId;
-    const parent = parentId ? byId.get(parentId) : undefined;
-    if (!parent || parent === group) return true;
-    parent.children.push(group.district);
-    return false;
-  });
-}
+/** 시/군/구를 세부 지역과 함께 묶습니다. */
+export const getPlaceDistrictGroups = getRegionDistrictGroups;
 
 export const MAX_PLACE_FILTERS = 12;
-export const MAX_PLACE_DISTRICTS = 3;
 
-/** 서버 이름은 유지하고 좁은 시/도 탭에만 적용하는 약칭 매핑 */
-const regionLabels: Record<string, string> = {
-  '11': '서울',
-  '12': '전남광주',
-  '26': '부산',
-  '27': '대구',
-  '28': '인천',
-  '30': '대전',
-  '31': '울산',
-  '36': '세종',
-  '41': '경기',
-  '43': '충북',
-  '44': '충남',
-  '47': '경북',
-  '48': '경남',
-  '50': '제주',
-  '51': '강원',
-  '52': '전북',
-};
-
-const regionOrder = [
-  '11',
-  '26',
-  '27',
-  '28',
-  '30',
-  '31',
-  '36',
-  '41',
-  '51',
-  '43',
-  '44',
-  '47',
-  '48',
-  '52',
-  '12',
-  '50',
-];
-
-/**
- * API 지역 응답 목록을 장소 필터에서 사용하는 시/도 및 평면 구/군 목록 구조로 변환한다.
- * 하위 `subRegions`는 부모 이름을 접두어로 붙인 전체 이름(`label`), 짧은 이름(`shortLabel`), `parentId`를 갖는 평면 항목으로 펼치고 정해진 시/도 순서로 정렬한다.
- *
- * @param regions 백엔드 지역 API 응답 목록
- * @returns 필터 선택용으로 변환 및 정렬된 지역 옵션 목록
- */
-export function toPlaceRegions(regions: readonly Region[]): RegionOption[] {
-  return regions
-    .map((region) => ({
-      id: region.sidoCode,
-      label: regionLabels[region.sidoCode] ?? region.sidoName,
-      districts: region.sigungus.flatMap((district) => [
-        { id: district.sigunguCode, label: district.sigunguName },
-        ...district.subRegions.map((sub) => ({
-          id: sub.sigunguCode,
-          label: `${district.sigunguName} ${sub.sigunguName}`,
-          shortLabel: sub.sigunguName,
-          parentId: district.sigunguCode,
-        })),
-      ]),
-    }))
-    .sort((a, b) => {
-      const aIndex = regionOrder.indexOf(a.id);
-      const bIndex = regionOrder.indexOf(b.id);
-      return (
-        (aIndex < 0 ? regionOrder.length : aIndex) - (bIndex < 0 ? regionOrder.length : bIndex)
-      );
-    });
-}
+/** 지역 API 응답을 장소 필터용 지역 목록으로 변환합니다. */
+export const toPlaceRegions = toRegionOptions;
 
 export const placeConcepts = [
   { id: 'restaurant', label: '음식점', categoryTerms: ['음식점'], apiCategory: 'RESTAURANT' },
@@ -163,22 +84,7 @@ export function toPlaceApiParams(
     filters.conceptIds.includes(concept.id),
   );
   return {
-    ...(filters.regions.length
-      ? {
-          regions: filters.regions.map(({ regionId, districtIds }) => {
-            if (districtIds.length === 0) return { sidoCode: regionId, sigunguCodes: [] };
-            const region = regions.find((item) => item.id === regionId);
-            const groups = region ? getPlaceDistrictGroups(region) : [];
-            const sigunguCodes = districtIds.flatMap((districtId) => {
-              const group = groups.find(({ district }) => district.id === districtId);
-              return group?.children.length
-                ? [districtId, ...group.children.map((child) => child.id)]
-                : [districtId];
-            });
-            return { sidoCode: regionId, sigunguCodes: [...new Set(sigunguCodes)] };
-          }),
-        }
-      : {}),
+    ...(filters.regions.length ? { regions: toRegionApiParams(filters.regions, regions) } : {}),
     ...(selectedCategories.length
       ? { categories: selectedCategories.map((concept) => concept.apiCategory as PlaceCategory) }
       : {}),
@@ -203,7 +109,17 @@ export function getPlaceFilterCount(filters: PlaceFilterState) {
 
 /** 시/도 전체는 1개, 세부 지역은 선택한 구/군 개수로 합산한다. */
 export function getPlaceRegionFilterCount(filters: PlaceFilterState) {
-  return filters.regions.reduce((count, region) => count + (region.districtIds.length || 1), 0);
+  return getRegionSelectionCount(filters.regions);
+}
+
+/** 지역을 바꿔도 장소 전체 필터 개수를 넘지 않는지 확인합니다. */
+export function getPlaceRegionGuard(filters: PlaceFilterState): RegionSelectionGuard {
+  return (next) => getPlaceFilterCount({ ...filters, regions: next }) <= MAX_PLACE_FILTERS;
+}
+
+/** 지역 선택이 그대로면 같은 필터 객체를 반환합니다. */
+function withRegions(filters: PlaceFilterState, regions: RegionSelection[]): PlaceFilterState {
+  return regions === filters.regions ? filters : { ...filters, regions };
 }
 
 /**
@@ -215,10 +131,10 @@ export function updatePlaceRegionSelection(
   regionId: string,
   districtIds: string[],
 ): PlaceFilterState {
-  const next = { ...filters, regions: [{ regionId, districtIds }] };
-  return districtIds.length > MAX_PLACE_DISTRICTS || getPlaceFilterCount(next) > MAX_PLACE_FILTERS
-    ? filters
-    : next;
+  return withRegions(
+    filters,
+    setRegionSelection(filters.regions, regionId, districtIds, getPlaceRegionGuard(filters)),
+  );
 }
 
 /**
@@ -237,36 +153,16 @@ export function togglePlaceGroupedDistrictSelection(
   districtId: string,
   region: RegionOption,
 ): PlaceFilterState {
-  const group = getPlaceDistrictGroups(region).find(
-    (option) =>
-      option.district.id === districtId || option.children.some((child) => child.id === districtId),
+  return withRegions(
+    filters,
+    toggleGroupedRegionDistrict(
+      filters.regions,
+      regionId,
+      districtId,
+      region,
+      getPlaceRegionGuard(filters),
+    ),
   );
-  if (!group || group.children.length === 0)
-    return togglePlaceDistrictSelection(filters, regionId, districtId);
-  const selected = filters.regions[0];
-  const sameRegion = selected?.regionId === regionId;
-  const current = sameRegion ? selected.districtIds : [];
-  const isParent = group.district.id === districtId;
-  const siblings = group.children.map((child) => child.id);
-  const withoutGroup = current.filter((id) => id !== group.district.id && !siblings.includes(id));
-  let nextIds: string[];
-  if (isParent) {
-    nextIds = current.includes(districtId) ? withoutGroup : [...withoutGroup, districtId];
-  } else if (current.includes(group.district.id)) {
-    nextIds = [...withoutGroup, districtId];
-  } else if (current.includes(districtId)) {
-    nextIds = current.filter((id) => id !== districtId);
-  } else {
-    const nextChildren = [...current.filter((id) => siblings.includes(id)), districtId];
-    nextIds =
-      nextChildren.length === siblings.length
-        ? [...withoutGroup, group.district.id]
-        : [...current, districtId];
-  }
-  if (nextIds.length === 0) return { ...filters, regions: [] };
-  if (!current.includes(districtId) && getPlaceRegionFilterCount(filters) >= MAX_PLACE_DISTRICTS)
-    return filters;
-  return updatePlaceRegionSelection(filters, regionId, nextIds);
 }
 
 /**
@@ -283,15 +179,10 @@ export function togglePlaceDistrictSelection(
   regionId: string,
   districtId: string,
 ): PlaceFilterState {
-  const selected = filters.regions[0];
-  const sameRegion = selected?.regionId === regionId;
-  const districtIds = sameRegion ? selected.districtIds : [];
-  if (sameRegion && districtIds.includes(districtId)) {
-    const remaining = districtIds.filter((id) => id !== districtId);
-    return { ...filters, regions: remaining.length ? [{ regionId, districtIds: remaining }] : [] };
-  }
-  if (getPlaceRegionFilterCount(filters) >= MAX_PLACE_DISTRICTS) return filters;
-  return updatePlaceRegionSelection(filters, regionId, [...districtIds, districtId]);
+  return withRegions(
+    filters,
+    toggleRegionDistrict(filters.regions, regionId, districtId, getPlaceRegionGuard(filters)),
+  );
 }
 
 /**
@@ -306,11 +197,10 @@ export function togglePlaceRegionWhole(
   filters: PlaceFilterState,
   regionId: string,
 ): PlaceFilterState {
-  if (filters.regions[0]?.regionId === regionId && filters.regions[0].districtIds.length === 0) {
-    return { ...filters, regions: [] };
-  }
-  if (getPlaceRegionFilterCount(filters) >= MAX_PLACE_DISTRICTS) return filters;
-  return updatePlaceRegionSelection(filters, regionId, []);
+  return withRegions(
+    filters,
+    toggleWholeRegion(filters.regions, regionId, getPlaceRegionGuard(filters)),
+  );
 }
 
 /**
@@ -329,10 +219,7 @@ export function getPlaceSearchHref(
   const normalizedQuery = query.trim();
 
   if (normalizedQuery) params.set('q', normalizedQuery);
-  filters.regions.forEach(({ regionId, districtIds }) => {
-    params.append('region', regionId);
-    districtIds.forEach((districtId) => params.append('district', `${regionId}:${districtId}`));
-  });
+  appendRegionSearchParams(params, filters.regions);
   filters.conceptIds.forEach((conceptId) => params.append('concept', conceptId));
   if (getPlaceFilterCount(filters) > 0) params.set('sort', sort);
 
@@ -355,30 +242,12 @@ export function normalizePlaceFilters(
   const rawRegions = [params.region ?? []].flat();
   const rawDistricts = [params.district ?? []].flat();
   const rawConcepts = [params.concept ?? []].flat();
-  let regionFilters: PlaceFilterState = emptyPlaceFilters;
-
-  for (const regionId of new Set(rawRegions)) {
-    const region = regionOptions?.find((option) => option.id === regionId);
-    if (!/^\d{2}$/.test(regionId) || (regionOptions && !region)) continue;
-    const validDistrictIds = [
-      ...new Set(
-        rawDistricts.map((id) =>
-          id.startsWith(`${regionId}:`) ? id.slice(regionId.length + 1) : id,
-        ),
-      ),
-    ].filter(
-      (id) =>
-        /^\d{3}$/.test(id) &&
-        (!regionOptions || region?.districts.some((district) => district.id === id)),
-    );
-    const remainingRegions = MAX_PLACE_DISTRICTS;
-    regionFilters = updatePlaceRegionSelection(
-      regionFilters,
-      regionId,
-      validDistrictIds.slice(0, remainingRegions),
-    );
-  }
-  const { regions } = regionFilters;
+  const regions = normalizeRegionSelections(
+    rawRegions,
+    rawDistricts,
+    regionOptions,
+    getPlaceRegionGuard(emptyPlaceFilters),
+  );
 
   return {
     regions,
@@ -432,27 +301,7 @@ export function filterPlaces(
       .join(' ')
       .toLocaleLowerCase();
     const matchesQuery = queryTerms.every((term) => searchableText.includes(term));
-    const matchesRegion =
-      filters.regions.length === 0 ||
-      filters.regions.some(
-        (region) =>
-          place.regionId === region.regionId &&
-          (region.districtIds.length === 0 ||
-            region.districtIds.includes(place.districtId ?? '') ||
-            region.districtIds.some((id) =>
-              getPlaceDistrictGroups(
-                regionOptions.find((option) => option.id === region.regionId) ?? {
-                  id: '',
-                  label: '',
-                  districts: [],
-                },
-              ).some(
-                (group) =>
-                  group.district.id === id &&
-                  group.children.some((child) => child.id === place.districtId),
-              ),
-            )),
-      );
+    const matchesRegion = matchesRegionSelections(place, filters.regions, regionOptions);
     const matchesConcept =
       selectedConcepts.length === 0 ||
       selectedConcepts.some((concept) =>
@@ -461,33 +310,4 @@ export function filterPlaces(
 
     return matchesQuery && matchesRegion && matchesConcept;
   });
-}
-
-/**
- * 지역 ID에 해당하는 표시 이름을 반환한다.
- * @param id 조회할 지역 ID (`null`인 경우 빈 문자열 반환)
- * @param regionOptions 지역 옵션 목록
- * @returns 지역 표시 이름 또는 빈 문자열
- */
-export function getRegionLabel(id: string | null, regionOptions: readonly RegionOption[]) {
-  return regionOptions.find((region) => region.id === id)?.label ?? '';
-}
-
-/**
- * 지역과 구/군 ID에 해당하는 구/군 표시 이름을 반환한다.
- * @param regionId 구/군이 속한 지역 ID
- * @param districtId 조회할 구/군 ID
- * @param regionOptions 지역 옵션 목록
- * @returns 구/군 표시 이름 또는 빈 문자열
- */
-export function getDistrictLabel(
-  regionId: string | null,
-  districtId: string,
-  regionOptions: readonly RegionOption[],
-) {
-  return (
-    regionOptions
-      .find((region) => region.id === regionId)
-      ?.districts.find((district) => district.id === districtId)?.label ?? ''
-  );
 }

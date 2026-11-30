@@ -308,10 +308,11 @@ export const RegionsArriveAfterLoading: Story = {
     const dialog = within(await screen.findByRole('dialog', { name: '장소 필터' }));
     await expect(dialog.queryByRole('button', { name: '서울' })).not.toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: '지역 데이터 도착' }));
-    await expect(await dialog.findByRole('button', { name: '서울' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
+    const seoul = await dialog.findByRole('button', { name: '서울' });
+    // 선택 전에는 아무 시/도도 펼치지 않습니다.
+    await expect(seoul).not.toHaveAttribute('aria-current');
+    await expect(dialog.getByText('시/도를 먼저 선택해주세요')).toBeInTheDocument();
+    await userEvent.click(seoul);
     await expect(dialog.getByRole('checkbox', { name: '종로구' })).toBeInTheDocument();
   },
 };

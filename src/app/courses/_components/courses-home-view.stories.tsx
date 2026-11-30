@@ -8,6 +8,7 @@ import { Footer } from '@/shared/ui';
 import { popularCourses, recommendedCourses } from '../_model/courses.fixtures';
 import { CourseHomeErrorState } from './course-home-error-state';
 import { CourseHomeLoadingView } from './course-home-loading-view';
+import { withCourseQueryClient } from './course-story-decorators';
 import { CoursesHomeView } from './courses-home-view';
 
 const meta = {
@@ -29,6 +30,7 @@ const meta = {
         </div>
       );
     },
+    withCourseQueryClient,
   ],
   args: { viewer: 'member', recommendedCourses, popularCourses },
 } satisfies Meta<typeof CoursesHomeView>;
