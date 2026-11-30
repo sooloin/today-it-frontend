@@ -5,10 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { regionFixtures } from '@/features/region-filter';
 import { regionQueryOptions } from '@/shared/api';
 
-/**
- * 코스 스토리용 QueryClient입니다. 지역 API 대신 스토리용 지역 목록을 미리 넣어 둡니다.
- * `parameters.regions`에 `'loading'`이나 `'error'`를 넣으면 지역 목록 로딩·실패 상태를 만듭니다.
- */
+/** 스토리용 QueryClient입니다. 지역 목록을 미리 넣어 두고, `parameters.regions`로 로딩·오류를 만듭니다. */
 export const withCourseQueryClient: Decorator = (Story, context) => (
   <CourseStoryQueryClient regionsState={context.parameters.regions as RegionsState}>
     <Story />

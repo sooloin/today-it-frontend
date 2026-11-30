@@ -16,11 +16,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * 코스 탭입니다.
- *
- * 검색어(`q`)나 필터(`region`·`district`·`concept`·`duration`)가 있으면 검색 결과를, 없으면 코스 홈을 보여 줍니다.
- * 코스 홈은 로그인 세션에 따라 비회원·회원 화면을 보여 줍니다.
- * 취향 미설정 화면은 취향 정보 연동 전까지 Storybook `App/Courses/CoursesHomeView`에서 확인합니다.
+ * 검색어나 필터가 있으면 검색 결과, 없으면 코스 홈을 보여 줍니다.
+ * 취향 미설정 화면은 Storybook `App/Courses/CoursesHomeView`에서 확인합니다.
  */
 export default async function CoursesPage({ searchParams }: PageProps<'/courses'>) {
   const params = await searchParams;

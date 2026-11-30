@@ -25,27 +25,19 @@ import { CourseFilterBar, type CourseFilterTab } from './course-filter-bar';
 import { CourseFilterChips } from './course-filter-chips';
 
 export interface CourseFilterModalProps {
-  /** 적용된 필터. 팝업 안에서는 임시로 고치고 [코스 보기]를 눌러야 적용됩니다. */
+  /** 적용된 필터입니다. [코스 보기]를 눌러야 바뀐 선택이 적용됩니다. */
   initialFilters: CourseFilterState;
   initialTab?: CourseFilterTab;
-  /** 현재 검색어 입력값. [코스 보기]를 누르면 함께 적용됩니다. */
   query: string;
   regions: readonly RegionOption[];
-  /** 지역 목록을 받기 전이면 `false`입니다. */
   regionsReady?: boolean;
-  /** 지역 목록 로딩·오류·빈 목록 안내 */
+  /** 지역 목록 로딩·오류 안내입니다. */
   regionNotice?: ReactNode;
   onClose: (returnTab?: CourseFilterTab) => void;
   onSubmit: (query: string, filters: CourseFilterState) => void;
 }
 
-/**
- * 코스 지역·콘셉트·시간 조건을 고르는 필터 팝업입니다.
- *
- * 피그마 `Search/Search Modal`(코스 필터 조회)을 따릅니다. 배경을 어둡게 하고 필터 바를 위에 다시 보여 주며,
- * 활성 탭을 다시 누르면 팝업을 닫고 그 탭으로 포커스를 돌려줍니다. 선택은 지역 3개(시/군/구),
- * 콘셉트 2개, 시간 1개, 전체 6개까지입니다.
- */
+/** 코스 지역·콘셉트·시간 필터 팝업입니다. */
 export function CourseFilterModal({
   initialFilters,
   initialTab = 'region',
@@ -67,7 +59,7 @@ export function CourseFilterModal({
     regionsReady ? regions : undefined,
   );
   const selectedCount = getCourseFilterCount(draftFilters);
-  // 피그마 주석: 선택한 필터가 있을 때만 [코스 보기]를 누를 수 있다.
+  // 피그마 주석: 선택한 필터가 있을 때만 누를 수 있습니다.
   const canSubmit = selectedCount > 0 && regionsReady;
 
   function submit() {

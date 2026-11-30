@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 const dialog = () => screen.findByRole('dialog', { name: '코스 필터' });
 
-/** 선택 전(피그마 4795:12619): 시/도를 펼치지 않고 안내 문구를 보이며, 선택한 필터가 없으면 [코스 보기]를 막습니다. */
+/** 선택 전에는 시/도를 펼치지 않고, 필터가 없으면 [코스 보기]를 막습니다. */
 export const BeforeSelection: Story = {
   args: { query: '성수' },
   play: async () => {
@@ -47,7 +47,7 @@ export const BeforeSelection: Story = {
   },
 };
 
-/** 이미 고른 지역이 있으면 그 시/도를 펼친 채 엽니다. */
+/** 고른 지역이 있으면 그 시/도를 펼쳐 엽니다. */
 export const OpensSelectedRegion: Story = {
   args: {
     initialFilters: { ...emptyCourseFilters, regions: [{ regionId: '41', districtIds: ['110'] }] },
@@ -62,7 +62,7 @@ export const OpensSelectedRegion: Story = {
   },
 };
 
-/** 지역 선택: 경기 → 전체를 고르면 "경기 전체" 칩이 생기고 1 / 6이 됩니다. */
+/** 시/도 전체를 고르면 "경기 전체" 칩이 생깁니다. */
 export const RegionWhole: Story = {
   play: async () => {
     const modal = within(await dialog());
@@ -74,7 +74,7 @@ export const RegionWhole: Story = {
   },
 };
 
-/** 시/군/구는 최대 3개: 서울 3개를 고르면 나머지 시/군/구와 전체는 고를 수 없습니다. */
+/** 시/군/구는 최대 3개까지 고릅니다. */
 export const RegionDistrictLimit: Story = {
   play: async () => {
     const modal = within(await dialog());
@@ -94,7 +94,7 @@ export const RegionDistrictLimit: Story = {
   },
 };
 
-/** 하위 지역이 있는 시/군/구(수원시)는 ›로 3열에 세부 지역을 펼칩니다. */
+/** 세부 지역이 있는 시/군/구는 3열에서 고릅니다. */
 export const RegionDetail: Story = {
   play: async () => {
     const modal = within(await dialog());
@@ -110,7 +110,7 @@ export const RegionDetail: Story = {
   },
 };
 
-/** 콘셉트는 최대 2개: 두 개를 고르면 나머지는 비활성화되고, 하나를 풀면 다시 고를 수 있습니다. */
+/** 콘셉트는 최대 2개까지 고릅니다. */
 export const ConceptLimit: Story = {
   args: { initialTab: 'concept' },
   play: async () => {
@@ -125,7 +125,7 @@ export const ConceptLimit: Story = {
   },
 };
 
-/** 시간은 하나만: 다른 시간을 누르면 바뀌고 [전체]를 누르면 풀립니다. */
+/** 시간은 하나만 고릅니다. [전체]는 해제입니다. */
 export const DurationSingle: Story = {
   args: { initialTab: 'duration' },
   play: async () => {
@@ -146,7 +146,7 @@ export const DurationSingle: Story = {
   },
 };
 
-/** 최대 6개를 모두 고른 상태(피그마 4815:14819)와 [코스 보기] 적용입니다. */
+/** 필터 6개를 모두 고르고 [코스 보기]를 누릅니다. */
 export const MaxFiltersAndSubmit: Story = {
   args: {
     initialTab: 'concept',
@@ -171,7 +171,7 @@ export const MaxFiltersAndSubmit: Story = {
   },
 };
 
-/** [선택 초기화]는 팝업 안 선택만 비웁니다. 선택한 필터가 없으면 검색어가 있어도 [코스 보기]를 누를 수 없습니다. */
+/** [선택 초기화]는 팝업 안 선택만 비웁니다. */
 export const ResetSelection: Story = {
   args: {
     initialFilters: { ...emptyCourseFilters, conceptIds: ['romantic'] },
@@ -187,7 +187,7 @@ export const ResetSelection: Story = {
   },
 };
 
-/** 활성 탭을 다시 누르면 팝업을 닫고 그 탭으로 포커스를 돌려줍니다. 다른 탭은 패널을 바꿉니다. */
+/** 다른 탭은 패널을 바꾸고, 활성 탭을 다시 누르면 닫습니다. */
 export const TabSwitchAndClose: Story = {
   play: async ({ args }) => {
     const modal = within(await dialog());
@@ -207,7 +207,7 @@ export const EscapeCloses: Story = {
   },
 };
 
-/** 지역 목록을 받는 중에는 칩 대신 확인 중 문구를 보이고 [코스 보기]를 막습니다. */
+/** 지역 목록을 받는 중에는 [코스 보기]를 막습니다. */
 export const RegionsLoading: Story = {
   args: {
     regions: [],

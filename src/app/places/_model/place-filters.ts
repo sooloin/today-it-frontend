@@ -40,13 +40,13 @@ export interface PlaceFilterState {
 /** 2열 시/군/구 항목과 3열 세부 지역 하위 목록 묶음 */
 export type PlaceDistrictGroup = RegionDistrictGroup;
 
-/** 시/도의 구/군 목록을 2열 시/군/구와 3열 세부 지역 그룹으로 묶는다. */
+/** 시/군/구를 세부 지역과 함께 묶습니다. */
 export const getPlaceDistrictGroups = getRegionDistrictGroups;
 
 export const MAX_PLACE_FILTERS = 12;
 export const MAX_PLACE_DISTRICTS = MAX_REGION_DISTRICTS;
 
-/** API 지역 응답 목록을 장소 필터에서 사용하는 시/도 및 구/군 목록으로 변환한다. */
+/** 지역 API 응답을 장소 필터용 지역 목록으로 변환합니다. */
 export const toPlaceRegions = toRegionOptions;
 
 export const placeConcepts = [
@@ -114,12 +114,12 @@ export function getPlaceRegionFilterCount(filters: PlaceFilterState) {
   return getRegionSelectionCount(filters.regions);
 }
 
-/** 지역 선택이 바뀌어도 장소 전체 필터 개수를 넘지 않는지 확인한다. */
+/** 지역을 바꿔도 장소 전체 필터 개수를 넘지 않는지 확인합니다. */
 export function getPlaceRegionGuard(filters: PlaceFilterState): RegionSelectionGuard {
   return (next) => getPlaceFilterCount({ ...filters, regions: next }) <= MAX_PLACE_FILTERS;
 }
 
-/** 지역 선택 결과가 그대로면 같은 필터 객체를, 바뀌면 새 필터 객체를 반환한다. */
+/** 지역 선택이 그대로면 같은 필터 객체를 반환합니다. */
 function withRegions(filters: PlaceFilterState, regions: RegionSelection[]): PlaceFilterState {
   return regions === filters.regions ? filters : { ...filters, regions };
 }

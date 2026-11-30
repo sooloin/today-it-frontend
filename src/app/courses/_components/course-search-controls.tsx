@@ -20,29 +20,21 @@ import { CourseFilterBar, type CourseFilterTab } from './course-filter-bar';
 import { CourseFilterModal } from './course-filter-modal';
 import { CourseSearchSuggestionPopup } from './course-search-suggestion-popup';
 
-/** 헤더 검색 영역에서 열 수 있는 팝업입니다. */
 export type CourseSearchPanel = 'search' | CourseFilterTab;
 
 export interface CourseSearchControlsProps {
-  /** 적용된 검색어 */
   query?: string;
-  /** 적용된 필터 */
   filters?: CourseFilterState;
-  /** 적용된 정렬. 새로 검색해도 유지합니다. */
+  /** 적용된 정렬입니다. 새로 검색해도 유지합니다. */
   sort?: CourseSort;
-  /** 결과 화면처럼 바깥에서 팝업을 열어야 할 때 넘깁니다. 없으면 스스로 관리합니다. */
+  /** 바깥에서 팝업을 열어야 할 때만 넘깁니다. */
   openPanel?: CourseSearchPanel | null;
   onOpenPanelChange?: (panel: CourseSearchPanel | null) => void;
-  /** 바깥(예: 빈 결과의 [필터 수정])에서 연 팝업을 닫을 때 포커스를 돌려줄 요소 */
+  /** 바깥에서 연 팝업을 닫을 때 포커스를 돌려줄 요소입니다. */
   returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
-/**
- * 코스 헤더의 검색창과 필터 바입니다.
- *
- * 검색창을 누르면 자동완성 팝업, 필터 탭을 누르면 필터 팝업을 엽니다. 검색이나 [코스 보기]를 누르면
- * 검색어와 필터를 `/courses` URL에 담아 이동하므로 새로고침·뒤로 가기에도 조건이 유지됩니다.
- */
+/** 코스 헤더의 검색창과 필터 바입니다. 검색 조건은 URL에 담아 이동합니다. */
 export function CourseSearchControls({
   query = '',
   filters = emptyCourseFilters,
@@ -63,8 +55,7 @@ export function CourseSearchControls({
   const durationTabRef = useRef<HTMLButtonElement>(null);
   const ignoreRestoredFocus = useRef(false);
   const tabRefs = { region: regionTabRef, concept: conceptTabRef, duration: durationTabRef };
-  // 검색어를 비우고 검색하면 적용된 검색어를 지워 검색 전(필터만 있으면 필터 결과, 없으면 코스 홈)으로 돌아간다.
-  // 지울 검색어도 없으면 검색할 것이 없으므로 막는다.
+  // 빈 검색어로 검색하면 적용된 검색어를 지웁니다. 지울 검색어도 없으면 막습니다.
   const canSearch = Boolean(queryDraft.trim() || query);
 
   function setOpenPanel(panel: CourseSearchPanel | null) {
@@ -72,7 +63,7 @@ export function CourseSearchControls({
     onOpenPanelChange?.(panel);
   }
 
-  /** 검색창이나 필터 탭에 맞는 팝업을 연다. 팝업을 닫으며 포커스를 돌려줄 때는 다시 열지 않는다. */
+  /** 팝업을 닫으며 포커스를 돌려줄 때는 다시 열지 않습니다. */
   function open(panel: CourseSearchPanel) {
     if (ignoreRestoredFocus.current) {
       ignoreRestoredFocus.current = false;
@@ -83,10 +74,7 @@ export function CourseSearchControls({
     setOpenPanel(panel);
   }
 
-  /**
-   * 팝업을 닫고 `returnTab`(활성 탭을 다시 눌러 닫은 경우) 또는 팝업을 연 곳으로 포커스를 돌려준다.
-   * @param returnTab 포커스를 돌려줄 필터 탭
-   */
+  /** 팝업을 닫고 연 곳(또는 다시 누른 탭)으로 포커스를 돌려줍니다. */
   function close(returnTab?: CourseFilterTab) {
     const target = returnTab ?? lastTriggerRef.current;
     const externalTrigger = returnTab ? null : returnFocusRef?.current;
@@ -101,7 +89,6 @@ export function CourseSearchControls({
     });
   }
 
-  /** 검색어와 필터를 적용해 결과 화면(조건이 없으면 코스 홈)으로 이동한다. */
   function submit(nextQuery: string, nextFilters: CourseFilterState) {
     close();
     router.push(getCourseSearchHref(nextQuery, nextFilters, sort));
@@ -171,7 +158,7 @@ interface CourseRegionNoticeProps {
   regionsQuery: Pick<UseQueryResult<Region[]>, 'isError' | 'refetch'>;
 }
 
-/** 지역 목록을 받는 중·실패·빈 목록일 때 지역 열 위에 안내합니다. */
+/** 지역 목록 로딩·실패·빈 목록 안내입니다. */
 export function CourseRegionNotice({ regions, regionsQuery }: CourseRegionNoticeProps) {
   if (regions && regions.length > 0) return null;
   if (regions) {

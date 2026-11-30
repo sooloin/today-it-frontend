@@ -1,36 +1,33 @@
 import type { Region } from '@/shared/api';
 
-/** 선택한 시/도와 그 안에서 고른 시/군/구 목록입니다. 시/군/구가 비어 있으면 시/도 전체입니다. */
+/** 선택한 시/도와 시/군/구입니다. 시/군/구가 비면 시/도 전체입니다. */
 export interface RegionSelection {
   regionId: string;
   districtIds: string[];
 }
 
-/** 시/도 식별자와 표시 이름 및 평면 시/군/구 목록 */
+/** 시/도와 그 아래 시/군/구 목록입니다. */
 export interface RegionOption {
   id: string;
   label: string;
   districts: readonly { id: string; label: string; parentId?: string; shortLabel?: string }[];
 }
 
-/** 2열 시/군/구 항목과 3열 세부 지역 하위 목록 묶음 */
+/** 시/군/구와 그 세부 지역 묶음입니다. */
 export interface RegionDistrictGroup {
   district: RegionOption['districts'][number];
   children: readonly RegionOption['districts'][number][];
 }
 
-/**
- * 다음 지역 선택을 받아들여도 되는지 판단합니다.
- * 지역 수 외에 화면별 전체 필터 개수 제한을 함께 검사할 때 넘깁니다.
- */
+/** 화면별 추가 제한(전체 필터 개수 등)입니다. */
 export type RegionSelectionGuard = (next: RegionSelection[]) => boolean;
 
-/** 한 번에 고를 수 있는 시/군/구 최대 개수입니다. 시/도 전체는 1개로 셉니다. */
+/** 시/군/구 최대 선택 수입니다 (시/도 전체는 1개). */
 export const MAX_REGION_DISTRICTS = 3;
 
 const allowAll: RegionSelectionGuard = () => true;
 
-/** 서버 이름은 유지하고 좁은 시/도 열에만 적용하는 약칭 매핑 */
+/** 좁은 시/도 열에 쓰는 약칭입니다. */
 const regionLabels: Record<string, string> = {
   '11': '서울',
   '12': '전남광주',
@@ -69,13 +66,7 @@ const regionOrder = [
   '50',
 ];
 
-/**
- * API 지역 응답 목록을 지역 필터에서 사용하는 시/도 및 평면 시/군/구 목록 구조로 변환한다.
- * 하위 `subRegions`는 부모 이름을 접두어로 붙인 전체 이름(`label`), 짧은 이름(`shortLabel`), `parentId`를 갖는 평면 항목으로 펼치고 정해진 시/도 순서로 정렬한다.
- *
- * @param regions 백엔드 지역 API 응답 목록
- * @returns 필터 선택용으로 변환 및 정렬된 지역 옵션 목록
- */
+/** 지역 API 응답을 필터용 지역 목록으로 변환합니다. */
 export function toRegionOptions(regions: readonly Region[]): RegionOption[] {
   return regions
     .map((region) => ({
@@ -100,13 +91,7 @@ export function toRegionOptions(regions: readonly Region[]): RegionOption[] {
     });
 }
 
-/**
- * 시/도의 시/군/구 목록을 `parentId` 기준으로 2열 시/군/구와 3열 세부 지역 그룹으로 묶는다.
- * 부모가 없는 항목은 단독 그룹으로 유지하고, 자식 항목은 부모의 `children` 배열로 분류한다.
- *
- * @param region 시/군/구 목록이 포함된 시/도 옵션
- * @returns 2열 시/군/구 및 3열 세부 지역 계층 그룹 목록
- */
+/** 시/군/구를 세부 지역과 함께 묶습니다. */
 export function getRegionDistrictGroups(region: RegionOption): RegionDistrictGroup[] {
   const groups = region.districts.map((district) => ({
     district,
@@ -122,20 +107,12 @@ export function getRegionDistrictGroups(region: RegionOption): RegionDistrictGro
   });
 }
 
-/** 시/도 전체는 1개, 시/군/구는 선택한 개수로 합산한다. */
+/** 선택 개수입니다. 시/도 전체는 1개로 셉니다. */
 export function getRegionSelectionCount(selections: readonly RegionSelection[]) {
   return selections.reduce((count, region) => count + (region.districtIds.length || 1), 0);
 }
 
-/**
- * 하나의 시/도와 최대 3개 시/군/구를 선택하며 이전 시/도의 선택은 교체한다.
- * 시/군/구 개수를 넘거나 `isAllowed`가 거부하면 원래 선택을 그대로 반환한다.
- *
- * @param selections 현재 지역 선택
- * @param regionId 선택할 시/도 ID
- * @param districtIds 선택할 시/군/구 ID 목록 (비우면 시/도 전체)
- * @param isAllowed 화면별 추가 제한
- */
+/** 시/도 하나의 선택으로 바꿉니다. 제한을 넘으면 그대로 둡니다. */
 export function setRegionSelection(
   selections: RegionSelection[],
   regionId: string,
@@ -146,16 +123,7 @@ export function setRegionSelection(
   return districtIds.length > MAX_REGION_DISTRICTS || !isAllowed(next) ? selections : next;
 }
 
-/**
- * 계층 구조가 없는 일반 시/군/구 선택을 전환한다.
- * 이미 선택된 항목은 제거하고, 미선택 항목은 최대 3개 선택 상한을 확인한 뒤 추가한다.
- *
- * @param selections 현재 지역 선택
- * @param regionId 대상 시/도 ID
- * @param districtId 선택 또는 해제할 시/군/구 ID
- * @param isAllowed 화면별 추가 제한
- * @returns 갱신된 지역 선택 (바뀌지 않으면 같은 배열)
- */
+/** 시/군/구 선택을 전환합니다. 바뀌지 않으면 같은 배열을 반환합니다. */
 export function toggleRegionDistrict(
   selections: RegionSelection[],
   regionId: string,
@@ -173,17 +141,7 @@ export function toggleRegionDistrict(
   return setRegionSelection(selections, regionId, [...districtIds, districtId], isAllowed);
 }
 
-/**
- * 2열 부모 시/군/구와 3열 세부 지역 계층 관계를 반영하여 시/군/구 선택을 전환한다.
- * 부모 선택 시 기존 자식 선택을 대체하고, 모든 자식 선택 시 부모 1개로 합치며, 최대 3개 선택 상한을 검증한다.
- *
- * @param selections 현재 지역 선택
- * @param regionId 대상 시/도 ID
- * @param districtId 선택 또는 해제할 시/군/구 ID
- * @param region 계층 정보를 포함한 시/도 옵션
- * @param isAllowed 화면별 추가 제한
- * @returns 갱신된 지역 선택 (바뀌지 않으면 같은 배열)
- */
+/** 세부 지역을 고려해 시/군/구 선택을 전환합니다. 세부 지역을 모두 고르면 시/군/구 하나로 합칩니다. */
 export function toggleGroupedRegionDistrict(
   selections: RegionSelection[],
   regionId: string,
@@ -223,15 +181,7 @@ export function toggleGroupedRegionDistrict(
   return setRegionSelection(selections, regionId, nextIds, isAllowed);
 }
 
-/**
- * 시/도 전체 선택을 전환한다.
- * 이미 시/도 전체가 선택된 상태면 해제하고, 미선택 상태면 하위 시/군/구 선택을 비운 시/도 전체로 설정한다.
- *
- * @param selections 현재 지역 선택
- * @param regionId 대상 시/도 ID
- * @param isAllowed 화면별 추가 제한
- * @returns 갱신된 지역 선택 (바뀌지 않으면 같은 배열)
- */
+/** 시/도 전체 선택을 전환합니다. */
 export function toggleWholeRegion(
   selections: RegionSelection[],
   regionId: string,
@@ -244,11 +194,7 @@ export function toggleWholeRegion(
   return setRegionSelection(selections, regionId, [], isAllowed);
 }
 
-/**
- * 지역 선택을 URL 검색 파라미터에 추가한다. 시/군/구는 소속을 알 수 있게 `시도:시군구`로 쓴다.
- * @param params 값을 추가할 검색 파라미터
- * @param selections 지역 선택
- */
+/** 지역 선택을 `region`, `district`(`시도:시군구`) 파라미터로 추가합니다. */
 export function appendRegionSearchParams(
   params: URLSearchParams,
   selections: readonly RegionSelection[],
@@ -259,16 +205,7 @@ export function appendRegionSearchParams(
   });
 }
 
-/**
- * URL의 `region`·`district` 값을 유효한 지역 선택으로 정규화한다.
- * 지역 목록을 받기 전에는 코드 형식만 검사해 URL 선택을 보존하고, 조회 후 실제 소속을 검증한다.
- * 여러 시/도가 오면 마지막으로 유효한 시/도 하나만 남는다.
- *
- * @param rawRegions URL의 `region` 값
- * @param rawDistricts URL의 `district` 값
- * @param regionOptions 검증에 사용할 지역 옵션 목록
- * @param isAllowed 화면별 추가 제한
- */
+/** URL 값을 유효한 지역 선택으로 정리합니다. 지역 목록이 없으면 형식만 검사합니다. */
 export function normalizeRegionSelections(
   rawRegions: readonly string[],
   rawDistricts: readonly string[],
@@ -302,10 +239,7 @@ export function normalizeRegionSelections(
   return selections;
 }
 
-/**
- * 지역 선택을 지역 API 파라미터(`sidoCode`, `sigunguCodes`)로 변환한다.
- * 세부 지역이 있는 시/군/구를 고르면 하위 세부 지역 코드도 함께 보낸다.
- */
+/** 지역 선택을 API 파라미터로 변환합니다. 세부 지역 코드도 함께 보냅니다. */
 export function toRegionApiParams(
   selections: readonly RegionSelection[],
   regions: readonly RegionOption[] = [],
@@ -324,14 +258,7 @@ export function toRegionApiParams(
   });
 }
 
-/**
- * 시/도·시/군/구 위치가 지역 선택에 포함되는지 확인한다.
- * 선택이 없으면 모든 위치가 포함되고, 부모 시/군/구를 고르면 하위 세부 지역도 포함된다.
- *
- * @param location 비교할 위치
- * @param selections 지역 선택
- * @param regionOptions 부모/자식 계층 매칭을 위한 지역 옵션 목록
- */
+/** 위치가 지역 선택에 포함되는지 확인합니다. 시/군/구를 고르면 세부 지역도 포함됩니다. */
 export function matchesRegionSelections(
   location: { regionId?: string | null; districtId?: string | null },
   selections: readonly RegionSelection[],
@@ -354,23 +281,12 @@ export function matchesRegionSelections(
   });
 }
 
-/**
- * 지역 ID에 해당하는 표시 이름을 반환한다.
- * @param id 조회할 지역 ID (`null`인 경우 빈 문자열 반환)
- * @param regionOptions 지역 옵션 목록
- * @returns 지역 표시 이름 또는 빈 문자열
- */
+/** 시/도 표시 이름입니다. */
 export function getRegionLabel(id: string | null, regionOptions: readonly RegionOption[]) {
   return regionOptions.find((region) => region.id === id)?.label ?? '';
 }
 
-/**
- * 시/도와 시/군/구 ID에 해당하는 시/군/구 표시 이름을 반환한다.
- * @param regionId 시/군/구가 속한 시/도 ID
- * @param districtId 조회할 시/군/구 ID
- * @param regionOptions 지역 옵션 목록
- * @returns 시/군/구 표시 이름 또는 빈 문자열
- */
+/** 시/군/구 표시 이름입니다. */
 export function getDistrictLabel(
   regionId: string | null,
   districtId: string,

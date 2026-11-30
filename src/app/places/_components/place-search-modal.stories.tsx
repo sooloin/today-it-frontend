@@ -309,7 +309,7 @@ export const RegionsArriveAfterLoading: Story = {
     await expect(dialog.queryByRole('button', { name: '서울' })).not.toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: '지역 데이터 도착' }));
     const seoul = await dialog.findByRole('button', { name: '서울' });
-    // 피그마 "선택 전": 고른 시/도가 없으면 아무 시/도도 펼치지 않는다.
+    // 선택 전에는 아무 시/도도 펼치지 않습니다.
     await expect(seoul).not.toHaveAttribute('aria-current');
     await expect(dialog.getByText('시/도를 먼저 선택해주세요')).toBeInTheDocument();
     await userEvent.click(seoul);

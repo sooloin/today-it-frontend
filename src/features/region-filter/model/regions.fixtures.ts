@@ -2,7 +2,7 @@ import type { Region } from '@/shared/api';
 
 import { toRegionOptions } from './region-filter';
 
-/** 지역 API를 호출하지 않는 스토리/테스트 전용 응답입니다. */
+/** 스토리·테스트용 지역 API 응답입니다. */
 export const regionFixtures: Region[] = [
   {
     sidoCode: '11',
@@ -48,5 +48,5 @@ export const regionFixtures: Region[] = [
   },
 ];
 
-/** 지역 필터 옵션으로 변환한 스토리/테스트 전용 지역 목록입니다. */
+/** 스토리·테스트용 지역 목록입니다. */
 export const regionOptionFixtures = toRegionOptions(regionFixtures);

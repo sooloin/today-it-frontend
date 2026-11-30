@@ -14,23 +14,16 @@ const courseFilterTabs = [
 ] as const satisfies readonly { tab: CourseFilterTab; label: string }[];
 
 export interface CourseFilterBarProps {
-  /** 필터 팝업이 열려 있을 때 활성화된 탭 */
+  /** 팝업이 열려 있을 때 활성 탭입니다. */
   activeTab?: CourseFilterTab | null;
-  /** 탭별 선택 개수 */
   counts?: Partial<Record<CourseFilterTab, number>>;
-  /** 탭 클릭 핸들러 */
   onTabClick?: (tab: CourseFilterTab) => void;
-  /** 탭 버튼 ref (팝업을 닫은 뒤 포커스 복귀용) */
+  /** 팝업을 닫은 뒤 포커스를 돌려줄 탭 ref입니다. */
   tabRefs?: Partial<Record<CourseFilterTab, Ref<HTMLButtonElement>>>;
   className?: string;
 }
 
-/**
- * 코스 검색창 아래 또는 필터 팝업 위에 놓이는 지역·콘셉트·시간 필터 바입니다.
- *
- * 피그마 `Search/Course Filter Bar`를 따르며, 장소 PlaceFilterBar와 같은 테두리(ring-inset)와
- * 공용 FilterTab 높이를 씁니다. 탭 라벨 옆에 선택 개수를 표시합니다.
- */
+/** 코스 지역·콘셉트·시간 필터 바입니다. 탭 옆에 선택 개수를 보여 줍니다. */
 export function CourseFilterBar({
   activeTab,
   counts,

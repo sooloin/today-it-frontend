@@ -26,7 +26,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** URL 필터로 연 결과: 필터 바 개수, 선택한 필터 칩, 결과 카드가 맞게 보입니다. */
+/** URL 필터로 연 결과 화면입니다. */
 export const FilterResult: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -40,7 +40,7 @@ export const FilterResult: Story = {
   },
 };
 
-/** 칩을 지우면 남은 조건으로 URL을 바꿉니다. */
+/** 칩을 지우면 남은 조건으로 이동합니다. */
 export const RemoveChipNavigates: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -51,7 +51,7 @@ export const RemoveChipNavigates: Story = {
   },
 };
 
-/** 필터 탭을 눌러 팝업에서 바꾸고 [코스 보기]를 누르면 새 조건으로 이동합니다. */
+/** 필터 팝업에서 바꾸고 [코스 보기]로 이동합니다. */
 export const EditFiltersInModal: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -67,7 +67,7 @@ export const EditFiltersInModal: Story = {
   },
 };
 
-/** 필터 결과 없음에서 [필터 수정]을 누르면 지역 탭이 열린 필터 팝업이 뜹니다. */
+/** 빈 결과의 [필터 수정]은 필터 팝업을 열고, 닫으면 포커스를 돌려줍니다. */
 export const EmptyEditFilters: Story = {
   args: {
     initialFilters: { ...emptyCourseFilters, conceptIds: ['quiet'], durationId: 'UNDER_2H' },
@@ -88,7 +88,7 @@ export const EmptyEditFilters: Story = {
   },
 };
 
-/** 검색창을 누르면 자동완성이 열리고, 항목을 고르면 코스 상세로 갑니다. */
+/** 자동완성 항목을 고르면 코스 상세로 갑니다. */
 export const SuggestionSelect: Story = {
   args: { initialFilters: emptyCourseFilters, query: '성수' },
   play: async ({ canvasElement }) => {
@@ -102,7 +102,7 @@ export const SuggestionSelect: Story = {
   },
 };
 
-/** 자동완성에서 엔터를 누르면 지금 필터를 유지한 채 검색어로 이동합니다. */
+/** 엔터를 누르면 필터를 유지한 채 검색합니다. */
 export const SuggestionSubmit: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -116,7 +116,7 @@ export const SuggestionSubmit: Story = {
   },
 };
 
-/** 검색어만 있던 결과에서 검색어를 비우고 엔터를 누르면 코스 홈으로 돌아갑니다. */
+/** 빈 검색어로 검색하면 코스 홈으로 돌아갑니다. */
 export const EmptySearchReturnsHome: Story = {
   args: { initialFilters: emptyCourseFilters, query: '성수' },
   play: async ({ canvasElement }) => {
@@ -130,7 +130,7 @@ export const EmptySearchReturnsHome: Story = {
   },
 };
 
-/** 검색어와 필터가 함께 있을 때 빈 검색어로 돋보기를 누르면 검색어만 지우고 필터 결과로 갑니다. */
+/** 필터가 있으면 검색어만 지우고 필터 결과로 갑니다. */
 export const EmptySearchKeepsFilters: Story = {
   args: { query: '행궁동' },
   play: async ({ canvasElement }) => {
@@ -145,7 +145,7 @@ export const EmptySearchKeepsFilters: Story = {
   },
 };
 
-/** 검색 전(적용된 검색어 없음)에는 빈 검색어로 검색할 수 없습니다. */
+/** 적용된 검색어가 없으면 빈 검색은 막습니다. */
 export const EmptySearchDisabledWithoutQuery: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -155,7 +155,7 @@ export const EmptySearchDisabledWithoutQuery: Story = {
   },
 };
 
-/** 검색어가 맞는 코스가 없으면 자동완성에 안내 문구를 보입니다. */
+/** 맞는 코스가 없으면 안내 문구를 보입니다. */
 export const SuggestionNoMatch: Story = {
   args: { initialFilters: emptyCourseFilters, query: '없는코스' },
   play: async ({ canvasElement }) => {
@@ -166,7 +166,7 @@ export const SuggestionNoMatch: Story = {
   },
 };
 
-/** 지역 목록을 받지 못하면 지역 필터 결과 대신 오류와 [다시 시도]를 보여 줍니다. */
+/** 지역 목록을 받지 못하면 오류와 [다시 시도]를 보여 줍니다. */
 export const RegionsError: Story = {
   parameters: { regions: 'error' },
   play: async ({ canvasElement }) => {
@@ -175,7 +175,7 @@ export const RegionsError: Story = {
   },
 };
 
-/** 지역 목록을 받는 동안은 결과 대신 카드 스켈레톤을 보여 줍니다. */
+/** 지역 목록을 받는 동안은 스켈레톤을 보여 줍니다. */
 export const RegionsLoading: Story = {
   parameters: { regions: 'loading' },
   play: async ({ canvasElement }) => {

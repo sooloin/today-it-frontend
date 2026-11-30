@@ -9,25 +9,16 @@ import { courseSuggestionQueryOptions } from '../_api/course-search';
 import type { CourseSummary } from '../_model/course';
 
 export interface CourseSearchSuggestionPopupProps {
-  /** 현재 검색어 입력값 */
   query: string;
   onQueryChange: (query: string) => void;
-  /** 검색 실행(엔터·돋보기) 핸들러. 빈 검색어면 적용된 검색어를 지웁니다. */
+  /** 엔터·돋보기로 검색합니다. 빈 검색어면 적용된 검색어를 지웁니다. */
   onSearch: () => void;
-  /** 검색을 막을지 여부. 입력도, 지울 검색어도 없을 때 `true`입니다. */
   searchDisabled?: boolean;
   onClose: () => void;
-  /** 자동완성 코스를 고르면 호출합니다. */
   onSelect: (course: CourseSummary) => void;
 }
 
-/**
- * 코스 검색창을 누르면 열리는 검색어 자동완성 팝업입니다.
- *
- * 피그마 `Search/Autocomplete`(코스)를 따라 "코스" 구역 아래에 제목, 지역 · 소요 시간, 콘셉트 태그를
- * 보여 줍니다. 항목을 고르면 코스 상세로 가고, 엔터나 돋보기를 누르면 검색 결과로 갑니다.
- * 검색어를 비우고 검색하면 검색 전 화면으로 돌아갑니다.
- */
+/** 코스 검색어 자동완성 팝업입니다. 항목을 고르면 코스 상세로 갑니다. */
 export function CourseSearchSuggestionPopup({
   query,
   onQueryChange,

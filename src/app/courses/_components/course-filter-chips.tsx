@@ -9,7 +9,7 @@ interface CourseFilterChipsProps {
   onChange: (filters: CourseFilterState) => void;
 }
 
-/** 선택한 코스 필터를 지역 → 콘셉트 → 시간 순의 지울 수 있는 칩으로 보여 줍니다. */
+/** 선택한 코스 필터 칩입니다. */
 export function CourseFilterChips({ filters, regions, onChange }: CourseFilterChipsProps) {
   return (
     <>

@@ -21,10 +21,7 @@ interface UsePlaceFilterModalStateOptions {
   regionsReady: boolean;
 }
 
-/**
- * 장소 필터 팝업의 임시 선택(지역·카테고리)을 관리합니다.
- * 지역 3열에서 보고 있는 위치는 공용 `RegionFilterColumns`가 관리합니다.
- */
+/** 장소 필터 팝업의 임시 선택(지역·카테고리)을 관리합니다. */
 export function usePlaceFilterModalState({
   initialFilters,
   regions,
@@ -41,7 +38,6 @@ export function usePlaceFilterModalState({
     setDraft(next);
   }
 
-  /** 지역 3열에서 바뀐 지역 선택을 임시 필터에 반영한다. */
   function setRegionSelections(next: RegionSelection[]) {
     setDraft({ ...draftFilters, regions: next });
   }

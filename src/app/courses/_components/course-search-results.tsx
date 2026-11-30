@@ -29,7 +29,7 @@ import {
 } from '../_model/course-filters';
 import { CourseFilterChips } from './course-filter-chips';
 
-/** 처음과 [더 불러오기]마다 보여 주는 코스 수입니다. 피그마 "8 / 18"을 따릅니다. */
+/** 한 번에 보여 주는 코스 수입니다. */
 const PAGE_SIZE = 8;
 
 export interface CourseSearchResultsProps {
@@ -43,19 +43,13 @@ export interface CourseSearchResultsProps {
   isError: boolean;
   onRetry: () => void;
   onSortChange: (sort: CourseSort) => void;
-  /** 검색어·필터를 바꿔 다시 검색합니다. 둘 다 비면 코스 홈으로 갑니다. */
+  /** 둘 다 비면 코스 홈으로 갑니다. */
   onSearch: (query: string, filters: CourseFilterState) => void;
-  /** 빈 결과의 [필터 수정]을 누르면 필터 팝업을 엽니다. */
   onEditFilters: () => void;
   onCourseClick: (course: CourseSummary) => void;
 }
 
-/**
- * 코스 검색·필터 결과 화면입니다.
- *
- * 피그마 코스 필터 조회 결과 프레임을 따라 제목과 개수, 정렬·초기화, 선택한 필터(접기/펼치기),
- * 4열 코스 카드, 더 불러오기, TOP 버튼을 보여 주고 로딩·빈 결과(필터/검색)·오류 상태를 함께 다룹니다.
- */
+/** 코스 검색·필터 결과 화면입니다 (로딩·빈 결과·오류 포함). */
 export function CourseSearchResults({
   query,
   filters,
@@ -223,7 +217,7 @@ export function CourseSearchResults({
           )}
         </section>
       </main>
-      {/* 피그마 빈 결과·오류 프레임에는 TOP 버튼이 없어 결과가 있을 때만 둔다. */}
+      {/* 피그마 빈 결과·오류 화면에는 TOP 버튼이 없습니다. */}
       {!isLoading && !isEmpty ? <ScrollTopButton /> : null}
     </>
   );
@@ -234,7 +228,7 @@ interface CourseSortSelectProps {
   onValueChange: (value: CourseSort) => void;
 }
 
-/** 피그마 `Button/Sort Button`을 누르면 인기순·최신 등록순을 고르는 목록을 엽니다. */
+/** 인기순·최신 등록순 정렬입니다. */
 function CourseSortSelect({ value, onValueChange }: CourseSortSelectProps) {
   return (
     <Select.Root
@@ -283,7 +277,7 @@ interface CourseSearchEmptyStateProps {
   onReset: () => void;
 }
 
-/** 피그마 `Feedback/Empty State`의 필터 결과 없음 / 검색 결과 없음입니다. */
+/** 필터 결과 없음 / 검색 결과 없음 상태입니다. */
 function CourseSearchEmptyState({ type, onEditFilters, onReset }: CourseSearchEmptyStateProps) {
   const titleId = useId();
   return (
@@ -321,7 +315,7 @@ function CourseSearchEmptyState({ type, onEditFilters, onReset }: CourseSearchEm
   );
 }
 
-/** 결과 그리드의 코스 카드(`CourseListItem` sm) 로딩 모양입니다. */
+/** 결과 카드 로딩 모양입니다. */
 function CourseListItemSkeleton() {
   return (
     <div

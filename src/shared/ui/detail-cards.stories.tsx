@@ -69,7 +69,7 @@ export const Course: Story = {
     </div>
   ),
 };
-/** 코스 검색 결과 그리드에서 쓰는 작은 카드입니다(표지 224px, 높이 376px). */
+/** 코스 검색 결과용 작은 카드입니다. */
 export const CourseSmall: Story = {
   render: () => (
     <div className="w-[336px] max-w-full">

@@ -13,11 +13,7 @@ export interface CourseListItemProps {
   date: string;
   likes: number;
   image?: ReactNode;
-  /**
-   * 카드 크기 (기본값: `md`)
-   * - `md`: 장소 상세 코스 목록 (표지 268px, 최소 높이 458px)
-   * - `sm`: 코스 검색 결과 그리드 (표지 224px, 최소 높이 376px)
-   */
+  /** 카드 크기입니다. `md`: 장소 상세(표지 268px), `sm`: 코스 검색 결과(표지 224px) */
   size?: 'md' | 'sm';
   onClick: () => void;
 }

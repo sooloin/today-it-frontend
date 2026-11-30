@@ -297,7 +297,7 @@ export const popularCourses: readonly CourseSummary[] = [...recommendedCourses].
   (a, b) => b.likeCount - a.likeCount,
 );
 
-/** 검색·필터 결과를 확인하기 위한 수원 임시 코스 데이터입니다. 피그마 결과 화면 예시(행궁동)를 따릅니다. */
+/** 검색 결과 확인용 수원 임시 코스입니다. */
 const suwonCourses: readonly CourseSummary[] = [
   {
     id: 'haenggung-romantic-walk',
@@ -397,7 +397,7 @@ const suwonCourses: readonly CourseSummary[] = [
   },
 ];
 
-/** 검색·필터 대상 전체 임시 코스입니다. API 연결 전까지 이 목록에서 찾습니다. */
+/** 검색 대상 임시 코스 전체입니다. */
 export const searchableCourses: readonly CourseSummary[] = [...recommendedCourses, ...suwonCourses];
 
 /**
