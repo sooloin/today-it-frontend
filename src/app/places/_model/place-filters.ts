@@ -5,7 +5,6 @@ import {
   getRegionLabel,
   getRegionSelectionCount,
   matchesRegionSelections,
-  MAX_REGION_DISTRICTS,
   normalizeRegionSelections,
   type RegionDistrictGroup,
   type RegionOption,
@@ -44,7 +43,6 @@ export type PlaceDistrictGroup = RegionDistrictGroup;
 export const getPlaceDistrictGroups = getRegionDistrictGroups;
 
 export const MAX_PLACE_FILTERS = 12;
-export const MAX_PLACE_DISTRICTS = MAX_REGION_DISTRICTS;
 
 /** 지역 API 응답을 장소 필터용 지역 목록으로 변환합니다. */
 export const toPlaceRegions = toRegionOptions;
