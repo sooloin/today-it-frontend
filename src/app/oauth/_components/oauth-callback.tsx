@@ -24,7 +24,7 @@ interface OAuthCallbackProps {
 export function OAuthCallback({ provider }: OAuthCallbackProps) {
   const router = useRouter();
   const openSocialSignup = useLoginModalStore((state) => state.openSocialSignup);
-  const loadStoredMember = useSessionStore((state) => state.loadStoredMember);
+  const saveSession = useSessionStore((state) => state.saveSession);
   const [failed, setFailed] = useState(false);
   // 인가 코드는 한 번만 쓸 수 있으므로 effect가 다시 실행돼도 요청을 한 번만 보냅니다.
   const isHandledRef = useRef(false);
@@ -57,11 +57,7 @@ export function OAuthCallback({ provider }: OAuthCallbackProps) {
         const result = await socialLogin(provider, code, getSocialRedirectUri(provider));
 
         if (result.status === 'success') {
-          localStorage.setItem('accessToken', result.accessToken);
-          localStorage.setItem('refreshToken', result.refreshToken);
-          localStorage.setItem('expiresIn', String(result.expiresIn));
-          localStorage.setItem('member', JSON.stringify(result.member));
-          loadStoredMember();
+          saveSession(result);
         } else {
           openSocialSignup({ provider, signupToken: result.signupToken, agreedIds });
         }
@@ -71,7 +67,7 @@ export function OAuthCallback({ provider }: OAuthCallbackProps) {
         setFailed(true);
       }
     })();
-  }, [loadStoredMember, openSocialSignup, provider, router]);
+  }, [openSocialSignup, provider, router, saveSession]);
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-16 p-24">

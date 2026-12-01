@@ -28,7 +28,7 @@ export function LoginModals({
   onPasswordReset,
   socialSignup,
 }: LoginModalsProps) {
-  const loadStoredMember = useSessionStore((state) => state.loadStoredMember);
+  const saveSession = useSessionStore((state) => state.saveSession);
   const [social] = useState<SignupSocialSession | undefined>(() =>
     socialSignup
       ? {
@@ -44,6 +44,20 @@ export function LoginModals({
   const nextModalRef = useRef<'login' | 'signup' | null>(null);
   const [result, setResult] = useState<LoginSubmitResult>();
   const openCycleRef = useRef(0);
+
+  /** 가입 응답에 토큰이 없어 입력한 정보로 로그인을 한 번 더 요청합니다. */
+  async function handleSignedUp(values: LoginValues) {
+    try {
+      const result = await login(values);
+
+      if (result.status === 'success') {
+        saveSession(result);
+      }
+    } catch {
+      // 가입은 끝났으므로 로그인 실패는 화면에 알리지 않습니다.
+      console.error('가입 후 로그인을 처리하지 못했습니다.');
+    }
+  }
 
   function handleOpenChange(nextOpen: boolean) {
     openCycleRef.current += 1;
@@ -82,11 +96,7 @@ export function LoginModals({
       }
 
       if (nextResult.status === 'success') {
-        localStorage.setItem('accessToken', nextResult.accessToken);
-        localStorage.setItem('refreshToken', nextResult.refreshToken);
-        localStorage.setItem('expiresIn', String(nextResult.expiresIn));
-        localStorage.setItem('member', JSON.stringify(nextResult.member));
-        loadStoredMember();
+        saveSession(nextResult);
         handleOpenChange(false);
         onComplete?.();
       } else if (nextResult.status === 'locked') {
@@ -115,6 +125,7 @@ export function LoginModals({
           socialSignup ? () => startSocialLogin(socialSignup.provider) : onComplete
         }
         onLogin={() => switchModal('login')}
+        onSignedUp={handleSignedUp}
         onOpenChange={(open) => setActiveModal(open ? 'signup' : null)}
         onSocialLogin={(provider, agreedIds) => startSocialLogin(provider, agreedIds)}
         open={activeModal === 'signup'}

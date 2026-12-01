@@ -12,10 +12,24 @@ interface SessionState {
 interface SessionActions {
   /** 저장해둔 회원 정보를 다시 읽어 반영합니다. */
   loadStoredMember: () => void;
+  /** 로그인 결과를 저장하고 회원 정보를 반영합니다. */
+  saveSession: (session: {
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+    member: LoginMember;
+  }) => void;
 }
 
 export const useSessionStore = create<SessionState & SessionActions>()((set) => ({
   member: undefined,
+  saveSession: ({ accessToken, refreshToken, expiresIn, member }) => {
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('refreshToken', refreshToken);
+    localStorage.setItem('expiresIn', String(expiresIn));
+    localStorage.setItem('member', JSON.stringify(member));
+    set({ member });
+  },
   loadStoredMember: () => {
     const stored = localStorage.getItem('member');
 

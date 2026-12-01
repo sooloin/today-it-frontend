@@ -33,6 +33,8 @@ export interface SignupModalProps {
   social?: SignupSocialSession;
   /** 소셜 로그인 버튼을 눌렀을 때 호출되는 함수. 그때까지 동의한 약관을 함께 넘깁니다. */
   onSocialLogin?: (provider: 'google' | 'kakao', agreedIds: readonly SignupTermId[]) => void;
+  /** 이메일 가입이 끝났을 때 입력한 이메일과 비밀번호를 전달합니다. */
+  onSignedUp?: (credentials: { email: string; password: string }) => void;
 }
 
 /**
@@ -52,6 +54,7 @@ export function SignupModal({
   onComplete,
   onLogin,
   onOpenChange,
+  onSignedUp,
   onSocialLogin,
   open,
   social,
@@ -64,6 +67,7 @@ export function SignupModal({
       onOpenChange(false);
       onComplete?.();
     },
+    onSignedUp,
     social,
   });
 

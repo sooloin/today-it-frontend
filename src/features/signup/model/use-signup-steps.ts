@@ -37,13 +37,15 @@ interface UseSignupStepsOptions {
   onComplete: () => void;
   /** 소셜 가입으로 진행할 때의 인증 정보. 없으면 이메일 가입으로 진행합니다. */
   social?: SignupSocialSession;
+  /** 이메일 가입이 끝났을 때 입력한 이메일과 비밀번호를 전달합니다. */
+  onSignedUp?: (credentials: { email: string; password: string }) => void;
 }
 
 /**
  * 회원가입 모달의 단계 이동과 서버 요청 상태를 관리합니다. 요청은 한 번에 하나만 보내고,
  * `reset`을 호출하면 처음 단계로 돌아가며 진행 중이던 요청의 응답은 무시합니다.
  */
-export function useSignupSteps({ api, onComplete, social }: UseSignupStepsOptions) {
+export function useSignupSteps({ api, onComplete, onSignedUp, social }: UseSignupStepsOptions) {
   // 소셜 가입은 약관에 이미 동의했으면 프로필 단계부터 시작합니다.
   const initialStep: SignupStep = social && social.agreedIds.length > 0 ? 'profile' : 'terms';
   const [step, setStep] = useState<SignupStep>(initialStep);
@@ -264,6 +266,11 @@ export function useSignupSteps({ api, onComplete, social }: UseSignupStepsOption
           : api.signup({ kind: 'local', ...profile, email, verificationToken, agreedIds }),
       (result) => {
         if (result === 'created') {
+          // 가입 응답에 토큰이 없어 입력한 정보로 로그인을 한 번 더 요청합니다.
+          if (!social) {
+            onSignedUp?.({ email, password: profile.password });
+          }
+
           setStep('complete');
           return;
         }
