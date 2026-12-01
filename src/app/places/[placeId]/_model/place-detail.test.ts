@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError, likePlace, scrapPlace, unscrapPlace } from '@/shared/api';
 
 import { filterPlaceMenus, getNextPhoto, placeDetailFixture } from './place-detail';
 
@@ -31,5 +33,71 @@ describe('장소 사진 이동', () => {
   it('사진 한 장 또는 사진 없음에서 범위를 벗어나지 않는다', () => {
     expect(getNextPhoto(0, 1, 1)).toBe(0);
     expect(getNextPhoto(0, -1, 0)).toBe(0);
+  });
+});
+
+describe('장소 스크랩 / 좋아요 API', () => {
+  const originalBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = originalBaseUrl;
+    vi.restoreAllMocks();
+  });
+
+  it('scrapPlace는 POST /api/v1/places/{placeId}/scrap을 호출한다', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'https://today-it.store';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ success: true, data: null }), { status: 201 }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await scrapPlace(42);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://today-it.store/api/v1/places/42/scrap',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('unscrapPlace는 DELETE /api/v1/places/{placeId}/scrap을 호출하고 실패 시 ApiError를 던진다', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'https://today-it.store';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, data: null }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: false, code: 'UNAUTHORIZED', message: '인증 필요' }),
+          {
+            status: 401,
+          },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await unscrapPlace(42);
+    expect(fetchMock).toHaveBeenCalledWith('https://today-it.store/api/v1/places/42/scrap', {
+      method: 'DELETE',
+    });
+
+    await expect(unscrapPlace(42)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('likePlace는 POST /api/v1/places/{placeId}/like를 호출한다', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'https://today-it.store';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ success: true, data: null }), { status: 201 }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await likePlace(42);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://today-it.store/api/v1/places/42/like',
+      expect.objectContaining({ method: 'POST' }),
+    );
   });
 });

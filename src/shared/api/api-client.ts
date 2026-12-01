@@ -1,8 +1,8 @@
 type QueryValue = string | number | boolean;
 
 export interface ApiRequestOptions {
-  method?: 'GET' | 'POST';
-  /** 쿼리 문자열로 전달할 값. 인코딩은 이 함수가 처리합니다. */
+  method?: 'GET' | 'POST' | 'DELETE';
+  /** 쿼리 문자열로 전달할 값 (`apiRequest`에서 인코딩 처리) */
   query?: Record<string, QueryValue>;
   /** JSON으로 전송할 본문 */
   body?: unknown;
@@ -10,14 +10,14 @@ export interface ApiRequestOptions {
 }
 
 /**
- * 서버가 `success: false`로 응답했거나 응답 형식이 올바르지 않을 때 던지는 오류입니다.
- * 네트워크 오류처럼 응답 자체를 받지 못한 경우는 `fetch`의 오류가 그대로 전달됩니다.
+ * 서버가 `success: false`로 응답했거나 응답 형식이 올바르지 않을 때 던지는 오류이다.
+ * 네트워크 오류처럼 응답 자체를 받지 못한 경우는 `fetch`의 오류가 그대로 전달된다.
  */
 export class ApiError extends Error {
   readonly status: number;
-  /** 서버가 내려준 오류 코드. 응답 본문에 없으면 `undefined`입니다. */
+  /** 서버가 내려준 오류 코드 (응답 본문에 없으면 `undefined`) */
   readonly code: string | undefined;
-  /** 서버가 내려준 응답 본문. `failureCount`처럼 오류별로 추가되는 값을 읽을 때 사용합니다. */
+  /** 서버가 내려준 응답 본문 (`failureCount` 등 오류별 추가 필드 조회용) */
   readonly body: Record<string, unknown> | undefined;
 
   constructor(
@@ -34,7 +34,7 @@ export class ApiError extends Error {
   }
 }
 
-/** 상태 코드와 서버 오류 코드(생략하면 상태 코드만)가 일치하는 `ApiError`인지 확인합니다. */
+/** 상태 코드와 서버 오류 코드(생략하면 상태 코드만)가 일치하는 `ApiError`인지 확인한다. */
 export function isApiError(error: unknown, status: number, code?: string): error is ApiError {
   return (
     error instanceof ApiError &&
@@ -83,8 +83,8 @@ function buildUrl(path: string, query?: Record<string, QueryValue>) {
 }
 
 /**
- * `{ success, data }` 형태의 JSON API를 호출하고 `data`를 반환합니다.
- * 서버 주소는 `NEXT_PUBLIC_API_BASE_URL` 환경변수를 따르며, `path`는 `/api/...`로 시작합니다.
+ * `{ success, data }` 형태의 JSON API를 호출하고 `data`를 반환한다.
+ * 서버 주소는 `NEXT_PUBLIC_API_BASE_URL` 환경변수를 따르며, `path`는 `/api/...`로 시작한다.
  */
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const { method = 'GET', query, body, signal } = options;

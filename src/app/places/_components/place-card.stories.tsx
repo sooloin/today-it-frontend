@@ -4,6 +4,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { LoginModalHost } from '@/app/_components/login-modal-host';
 import { useLoginModalStore } from '@/app/_model/login-modal-store';
+import { useSessionStore } from '@/app/_model/session-store';
 
 import { recommendedPlaces } from '../_model/recommended-places';
 import { PlaceCard } from './place-card';
@@ -105,6 +106,7 @@ export const ToggleLike: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    useSessionStore.setState({ member: undefined });
     const detailLink = within(canvasElement).getByRole('link', {
       name: recommendedPlaces[0].name,
     });

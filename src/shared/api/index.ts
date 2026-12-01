@@ -4,6 +4,7 @@ export {
   getAllPlaces,
   getPlaceDetail,
   getPlaces,
+  likePlace,
   type Place,
   type PlaceCategory,
   placeCategorySchema,
@@ -20,8 +21,10 @@ export {
   type PlacesPageParams,
   placesPageSchema,
   type PlacesParams,
+  scrapPlace,
   searchPlaces,
   serializePlacesParams,
+  unscrapPlace,
   usePlacesInfiniteQuery,
 } from './places';
 export { getRegions, type Region, regionQueryOptions } from './regions';

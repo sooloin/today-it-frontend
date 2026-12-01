@@ -16,6 +16,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  args: { place: { ...placeDetailFixture, id: '42' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const likeButton = canvas.getByRole('button', { name: '장소 좋아요' });
@@ -53,6 +54,7 @@ export const Bookmarked: Story = { args: { initialBookmarked: true } };
 export const WithImages: Story = { args: { place: placeDetailWithImagesFixture } };
 
 export const ScrapNotification: Story = {
+  args: { place: { ...placeDetailFixture, id: '42' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const bookmark = canvas.getByRole('button', { name: '장소 스크랩' });

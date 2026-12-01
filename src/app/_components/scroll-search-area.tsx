@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/shared/lib';
 import { Divider, SearchBar } from '@/shared/ui';
@@ -12,9 +12,31 @@ export interface ScrollSearchAreaProps {
   hasFilters?: boolean;
 }
 
-/** 아래로 스크롤하면 숨고, 위로 스크롤하면 고정 상단 바 아래에 나타납니다. */
+/**
+ * 고정 상단 바 아래에 표시되는 검색 영역 ScrollSearchArea 컴포넌트입니다.
+ *
+ * 아래로 스크롤하면 숨고, 위로 스크롤하면 다시 나타납니다.
+ */
 export function ScrollSearchArea({ children, hasFilters = false }: ScrollSearchAreaProps) {
   const [isVisible, setIsVisible] = useState(true);
+  const [areaHeight, setAreaHeight] = useState<number | null>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = areaRef.current;
+    if (!element) {
+      return;
+    }
+    const updateHeight = () => setAreaHeight(element.getBoundingClientRect().height);
+    updateHeight();
+
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let previousScrollY = Math.max(0, window.scrollY);
@@ -34,20 +56,29 @@ export function ScrollSearchArea({ children, hasFilters = false }: ScrollSearchA
 
   return (
     <>
-      <div aria-hidden="true" className="flex flex-col">
-        <div className="flex flex-col py-18">
-          <div className="h-search-bar-height" />
-          {hasFilters ? (
-            <>
-              <div className="h-12" />
-              <div className="h-filter-tab-height" />
-            </>
-          ) : null}
-        </div>
-        <div className="h-divider" />
+      <div
+        aria-hidden="true"
+        className="flex flex-col"
+        style={areaHeight !== null ? { height: areaHeight } : undefined}
+      >
+        {areaHeight === null ? (
+          <>
+            <div className="flex flex-col py-18">
+              <div className="h-search-bar-height" />
+              {hasFilters ? (
+                <>
+                  <div className="h-12" />
+                  <div className="h-filter-tab-height" />
+                </>
+              ) : null}
+            </div>
+            <div className="h-divider" />
+          </>
+        ) : null}
       </div>
       <div className="pointer-events-none fixed inset-x-0 top-header-height z-40 overflow-hidden">
         <div
+          ref={areaRef}
           aria-hidden={!isVisible}
           inert={!isVisible}
           className={cn(

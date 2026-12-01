@@ -31,6 +31,7 @@ import {
   type MenuCategory,
   type PlaceDetail,
 } from '../_model/place-detail';
+import { usePlaceInteractions } from '../_model/use-place-interactions';
 
 const amenityLabels = {
   parking: '주차 가능',
@@ -59,8 +60,6 @@ function PlaceDetailContent({
   initialBookmarked = false,
   initialMapError = false,
 }: PlaceDetailViewProps) {
-  const [liked, setLiked] = useState(initialLiked);
-  const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const [photo, setPhoto] = useState(0);
   const [category, setCategory] = useState<MenuCategory>('전체');
   const [expandedCourses, setExpandedCourses] = useState(false);
@@ -69,6 +68,13 @@ function PlaceDetailContent({
   const actionsRef = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<'map' | 'directions' | 'course' | 'scraps' | null>(null);
   const copying = useRef(false);
+  const { liked, bookmarked, isScrapPending, isLikePending, toggleScrap, requestLike } =
+    usePlaceInteractions({
+      placeId: place.id,
+      initialLiked,
+      initialBookmarked,
+      onNotice: showNotice,
+    });
   const menus = filterPlaceMenus(place.menus, category);
   const amenities = place.visitorInfo
     ? place.visitorInfo.map(({ label, value }) => ({
@@ -183,10 +189,8 @@ function PlaceDetailContent({
               icon={bookmarked ? 'bookmark-filled' : 'bookmark'}
               label="장소 스크랩"
               aria-pressed={bookmarked}
-              onClick={() => {
-                setBookmarked((current) => !current);
-                showNotice(bookmarked ? '스크랩을 취소했어요' : '스크랩했어요', !bookmarked);
-              }}
+              disabled={isScrapPending}
+              onClick={toggleScrap}
             />
             <IconButton
               variant="round"
@@ -194,7 +198,8 @@ function PlaceDetailContent({
               label="장소 좋아요"
               aria-pressed={liked}
               className={liked ? 'text-icon-liked' : undefined}
-              onClick={() => setLiked((current) => !current)}
+              disabled={isLikePending}
+              onClick={requestLike}
             />
           </div>
           {place.photoCount > 1 ? (

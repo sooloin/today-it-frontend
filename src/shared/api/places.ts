@@ -172,3 +172,18 @@ export async function getPlaceDetail(
   const data = await apiRequest<unknown>(`/api/v1/places/${placeId}`, { signal });
   return placeDetailSchema.parse(data);
 }
+
+export async function scrapPlace(placeId: number): Promise<void> {
+  z.number().int().positive().parse(placeId);
+  await apiRequest<unknown>(`/api/v1/places/${placeId}/scrap`, { method: 'POST' });
+}
+
+export async function unscrapPlace(placeId: number): Promise<void> {
+  z.number().int().positive().parse(placeId);
+  await apiRequest<unknown>(`/api/v1/places/${placeId}/scrap`, { method: 'DELETE' });
+}
+
+export async function likePlace(placeId: number): Promise<void> {
+  z.number().int().positive().parse(placeId);
+  await apiRequest<unknown>(`/api/v1/places/${placeId}/like`, { method: 'POST' });
+}
