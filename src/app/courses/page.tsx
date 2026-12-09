@@ -8,7 +8,6 @@ import {
   normalizeCourseQuery,
   normalizeCourseSort,
 } from './_model/course-filters';
-import { popularCourses, recommendedCourses } from './_model/courses.fixtures';
 
 export const metadata: Metadata = {
   title: '코스 | ToDayIt',
@@ -17,7 +16,7 @@ export const metadata: Metadata = {
 
 /**
  * 검색어나 필터가 있으면 검색 결과, 없으면 코스 홈을 보여 줍니다.
- * 취향 미설정 화면은 Storybook `App/Courses/CoursesHomeView`에서 확인합니다.
+ * 코스 홈 목록은 로그인 회원의 추천 조회에 토큰이 필요해서 브라우저에서 불러옵니다.
  */
 export default async function CoursesPage({ searchParams }: PageProps<'/courses'>) {
   const params = await searchParams;
@@ -36,7 +35,5 @@ export default async function CoursesPage({ searchParams }: PageProps<'/courses'
     );
   }
 
-  return (
-    <CoursesHomeView popularCourses={popularCourses} recommendedCourses={recommendedCourses} />
-  );
+  return <CoursesHomeView />;
 }

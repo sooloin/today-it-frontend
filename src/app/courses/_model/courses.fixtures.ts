@@ -1,6 +1,6 @@
 import type { CoursePlace, CourseSummary } from './course';
 
-/** API 연결 전 코스 홈을 확인하기 위한 임시 장소 데이터입니다. */
+/** Storybook·테스트와 API 연결 전 코스 검색에서 쓰는 임시 장소 데이터입니다. */
 const places = {
   onion: {
     id: 'onion-seongsu',
@@ -140,7 +140,7 @@ const places = {
   },
 } satisfies Record<string, CoursePlace>;
 
-/** API 연결 전 코스 홈을 확인하기 위한 임시 코스 데이터입니다. 추천순으로 정렬되어 있습니다. */
+/** Storybook·테스트에서 코스 홈을 확인하기 위한 임시 코스 데이터입니다. 추천순으로 정렬되어 있습니다. */
 export const recommendedCourses: readonly CourseSummary[] = [
   {
     id: 'seongsu-slow-afternoon',
@@ -292,7 +292,7 @@ export const recommendedCourses: readonly CourseSummary[] = [
   },
 ];
 
-/** API 연결 전 코스 홈을 확인하기 위한 임시 인기 코스 데이터입니다. 좋아요 많은 순으로 정렬되어 있습니다. */
+/** Storybook·테스트에서 코스 홈을 확인하기 위한 임시 인기 코스 데이터입니다. 좋아요 많은 순으로 정렬되어 있습니다. */
 export const popularCourses: readonly CourseSummary[] = [...recommendedCourses].sort(
   (a, b) => b.likeCount - a.likeCount,
 );
