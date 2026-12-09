@@ -178,8 +178,26 @@ describe('코스 검색', () => {
     );
     expect(under.some((course) => course.durationMinutes === 120)).toBe(true);
     expect(
-      between.every((course) => course.durationMinutes > 120 && course.durationMinutes <= 240),
+      between.every(
+        (course) =>
+          course.durationMinutes !== null &&
+          course.durationMinutes > 120 &&
+          course.durationMinutes <= 240,
+      ),
     ).toBe(true);
+  });
+
+  it('소요 시간을 모르는 코스는 시간 필터에서 제외한다', () => {
+    const unknownDuration = { ...searchableCourses[0]!, id: 'unknown', durationMinutes: null };
+    const result = searchCourses(
+      [unknownDuration],
+      '',
+      setCourseDuration(emptyCourseFilters, 'UNDER_2H'),
+      'POPULAR',
+    );
+
+    expect(result).toEqual([]);
+    expect(searchCourses([unknownDuration], '', emptyCourseFilters, 'POPULAR')).toHaveLength(1);
   });
 
   it('인기순은 좋아요 많은 순, 최신 등록순은 공개일 최신 순이다', () => {

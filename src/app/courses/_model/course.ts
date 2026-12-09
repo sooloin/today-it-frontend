@@ -17,17 +17,17 @@ export interface CourseSummary {
   region: string;
   /** 시/도·시/군/구 코드입니다 (지역 API와 같음). */
   location: { regionId: string; districtId: string };
-  /** 소요 시간 표시 이름 (예: 3시간) */
+  /** 소요 시간 표시 이름 (예: 3시간). 소요 시간을 모르면 빈 문자열입니다. */
   durationLabel: string;
-  /** 소요 시간(분)입니다. */
-  durationMinutes: number;
+  /** 소요 시간(분)입니다. 추천 응답처럼 소요 시간이 없으면 `null`입니다. */
+  durationMinutes: number | null;
   /** 코스 콘셉트 이름 목록 */
   concepts: readonly string[];
   coverImageSrc?: string;
   /** 방문 순서대로 정렬한 장소 목록 */
   places: readonly CoursePlace[];
   likeCount: number;
-  /** 공개 확정일 (YYYY-MM-DD) */
+  /** 공개 확정일 (YYYY-MM-DD). 추천 응답처럼 날짜가 없으면 빈 문자열입니다. */
   publishedAt: string;
 }
 

@@ -282,7 +282,8 @@ export function searchCourses(
         (conceptLabels.length === 0 ||
           course.concepts.some((concept) => conceptLabels.includes(concept))) &&
         (!duration ||
-          (course.durationMinutes > duration.minExclusive &&
+          (course.durationMinutes !== null &&
+            course.durationMinutes > duration.minExclusive &&
             course.durationMinutes <= duration.maxInclusive)),
     )
     .sort((a, b) =>
