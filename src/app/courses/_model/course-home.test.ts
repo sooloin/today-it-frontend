@@ -58,6 +58,11 @@ describe('코스 홈 사용자 상태', () => {
     expect(getCourseViewer(false)).toBe('guest');
   });
 
+  it('취향을 설정하지 않은 회원은 취향 미설정 회원으로 본다', () => {
+    expect(getCourseViewer(true, false)).toBe('member-without-preference');
+    expect(getCourseViewer(false, false)).toBe('guest');
+  });
+
   it('비회원은 로그인 안내를 보고 정렬을 바꿀 수 없으며 인기 코스로 시작한다', () => {
     expect(getCourseHomeNotice('guest')).toEqual({
       message: '로그인하면 취향에 맞는 코스를 추천해 드려요',
