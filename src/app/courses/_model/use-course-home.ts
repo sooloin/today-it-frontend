@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 import { useLoginModalStore } from '@/app/_model/login-modal-store';
 import { useSessionStore } from '@/app/_model/session-store';
@@ -16,10 +16,15 @@ import {
   courseHomeQueryKey,
   popularCoursesQueryOptions,
   recommendedCoursesQueryOptions,
-  updateCachedCourseLikeCount,
+  updateCachedCourseLike,
 } from '../_api/course-home';
 import type { CourseSummary } from './course';
-import { type CourseHomeSort, type CourseViewer, getCourseViewer } from './course-home';
+import {
+  type CourseHomeSort,
+  type CourseViewer,
+  getCourseHomeCourses,
+  getCourseViewer,
+} from './course-home';
 import { getCourseRecommendationParams, hasCoursePreference } from './course-response';
 
 export type CourseHomeViewerState =
@@ -86,14 +91,20 @@ export function useCourseHomeCourses({
   memberId,
   recommendationParams,
 }: UseCourseHomeCoursesOptions) {
-  const isRecommended = viewer === 'member' && sort === 'recommended';
+  const isRecommended = getCourseHomeCourses(viewer, sort, { recommended: true, popular: false });
   const recommendedQuery = useQuery({
     ...recommendedCoursesQueryOptions(memberId, recommendationParams),
     enabled: isRecommended,
   });
-  const popularQuery = useQuery({ ...popularCoursesQueryOptions(), enabled: !isRecommended });
+  const popularQuery = useQuery({
+    ...popularCoursesQueryOptions(memberId),
+    enabled: !isRecommended,
+  });
 
-  return isRecommended ? recommendedQuery : popularQuery;
+  return getCourseHomeCourses(viewer, sort, {
+    recommended: recommendedQuery,
+    popular: popularQuery,
+  });
 }
 
 /** 좋아요 요청이 실패했을 때 보여 줄 안내입니다. */
@@ -112,27 +123,16 @@ interface UseCourseLikeOptions {
 /**
  * 코스 좋아요를 화면에 바로 반영하고 결과에 따라 맞춥니다.
  *
+ * - 좋아요 상태는 목록 응답의 `liked`를 따르고, 누르면 캐시된 추천·인기 목록을 함께 바꿉니다.
  * - 비회원이 누르면 로그인 모달을 엽니다.
  * - 좋아요 취소 API가 없어서 이미 좋아요한 코스는 다시 요청하지 않습니다.
  * - 서버가 이미 좋아요한 코스라고 응답(409)하면 좋아요 상태는 두고 늘린 개수만 되돌립니다.
  * - 그 밖의 실패는 좋아요 상태와 개수를 모두 되돌립니다.
- *
- * 목록 응답에 좋아요 여부가 없어서 좋아요 상태는 이 화면 안에서만 기억합니다.
  */
 export function useCourseLike({ viewer, onFailure, request = likeCourse }: UseCourseLikeOptions) {
   const queryClient = useQueryClient();
   const openLogin = useLoginModalStore((state) => state.openLogin);
-  const [likedCourseIds, setLikedCourseIds] = useState<ReadonlySet<string>>(() => new Set());
   const pendingCourseIds = useRef(new Set<string>());
-
-  function setLiked(courseId: string, liked: boolean) {
-    setLikedCourseIds((current) => {
-      const next = new Set(current);
-      if (liked) next.add(courseId);
-      else next.delete(courseId);
-      return next;
-    });
-  }
 
   async function like(course: CourseSummary, anchor?: HTMLElement) {
     if (viewer === 'guest') {
@@ -142,24 +142,23 @@ export function useCourseLike({ viewer, onFailure, request = likeCourse }: UseCo
 
     const courseId = course.id;
     const numericCourseId = Number(courseId);
-    if (likedCourseIds.has(courseId) || pendingCourseIds.current.has(courseId)) return;
+    if (course.liked || pendingCourseIds.current.has(courseId)) return;
     if (!Number.isSafeInteger(numericCourseId) || numericCourseId <= 0) {
       onFailure('failed', anchor);
       return;
     }
 
     pendingCourseIds.current.add(courseId);
-    setLiked(courseId, true);
     await queryClient.cancelQueries({ queryKey: courseHomeQueryKey });
-    updateCachedCourseLikeCount(queryClient, courseId, 1);
+    updateCachedCourseLike(queryClient, courseId, { liked: true, countDelta: 1 });
 
     try {
       await request(numericCourseId);
     } catch (error) {
-      updateCachedCourseLikeCount(queryClient, courseId, -1);
+      const alreadyLiked = isApiError(error, 409);
+      updateCachedCourseLike(queryClient, courseId, { liked: alreadyLiked, countDelta: -1 });
 
-      if (!isApiError(error, 409)) {
-        setLiked(courseId, false);
+      if (!alreadyLiked) {
         onFailure(isApiError(error, 401) ? 'unauthorized' : 'failed', anchor);
       }
     } finally {
@@ -167,5 +166,5 @@ export function useCourseLike({ viewer, onFailure, request = likeCourse }: UseCo
     }
   }
 
-  return { likedCourseIds, like };
+  return { like };
 }

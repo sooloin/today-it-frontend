@@ -117,6 +117,7 @@ export function toCourseSummary(
     coverImageSrc: places.find((place) => place.imageSrc)?.imageSrc,
     places,
     likeCount: response.likeCount,
+    liked: response.liked,
     publishedAt: toIsoDate(response.createdAt),
   };
 }

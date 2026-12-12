@@ -131,6 +131,27 @@ export const MemberLike: Story = {
   },
 };
 
+/** 서버가 좋아요했다고 알려 준 코스는 채운 하트로 시작하고, 눌러도 다시 요청하지 않습니다. */
+export const MemberLikedFromServer: Story = {
+  parameters: {
+    courseHome: {
+      recommended: numericRecommendedCourses.map((course, index) =>
+        index === 0 ? { ...course, liked: true } : course,
+      ),
+    } satisfies CourseHomeStoryParameters,
+  },
+  play: async ({ args, canvasElement }) => {
+    const first = recommendedCourses[0];
+    const likeCount = first?.likeCount ?? 0;
+    const likeButton = getLikeButton(canvasElement, first?.title, likeCount);
+
+    await expect(likeButton).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(likeButton);
+    await expect(args.likeRequest).not.toHaveBeenCalled();
+    await expect(getLikeButton(canvasElement, first?.title, likeCount)).toBeInTheDocument();
+  },
+};
+
 /** 서버가 이미 좋아요한 코스라고 응답하면 좋아요 상태는 두고 개수만 되돌립니다. */
 export const MemberLikeAlreadyLiked: Story = {
   parameters: likeStoryParameters,

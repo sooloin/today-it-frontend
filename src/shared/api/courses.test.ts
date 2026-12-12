@@ -101,6 +101,14 @@ describe('코스 API', () => {
     });
   });
 
+  it('좋아요 여부를 받고, 값이 빠져 오면 false로 본다', async () => {
+    stubResponse({ courses: [{ ...recommendedCourse, liked: true }, recommendedCourse] });
+
+    const { courses } = await getRecommendedCourses();
+
+    expect(courses.map((course) => course.liked)).toEqual([true, false]);
+  });
+
   it('응답 형식이 다르면 오류를 낸다', async () => {
     stubResponse({ courses: [{ ...recommendedCourse, courseId: '7' }] });
 

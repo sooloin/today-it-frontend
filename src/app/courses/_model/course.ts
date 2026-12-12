@@ -27,6 +27,8 @@ export interface CourseSummary {
   /** 방문 순서대로 정렬한 장소 목록 */
   places: readonly CoursePlace[];
   likeCount: number;
+  /** 현재 회원이 좋아요한 코스인지 여부. 값이 없으면 좋아요하지 않은 것으로 봅니다. */
+  liked?: boolean;
   /** 공개 확정일 (YYYY-MM-DD). 추천 응답처럼 날짜가 없으면 빈 문자열입니다. */
   publishedAt: string;
 }

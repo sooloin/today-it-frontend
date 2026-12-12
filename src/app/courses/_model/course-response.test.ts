@@ -38,6 +38,7 @@ const recommended: RecommendedCourseResponse = {
   visibility: 'PUBLIC',
   placeCount: 3,
   likeCount: 12,
+  liked: false,
   updatedAt: null,
 };
 
@@ -75,8 +76,13 @@ describe('코스 응답 변환', () => {
         },
       ],
       likeCount: 12,
+      liked: false,
       publishedAt: '2026-11-05',
     });
+  });
+
+  it('서버가 알려 준 좋아요 여부를 그대로 넘긴다', () => {
+    expect(toCourseSummary({ ...card, liked: true }).liked).toBe(true);
   });
 
   it('추천 응답은 소요 시간과 날짜를 비워 둔다', () => {

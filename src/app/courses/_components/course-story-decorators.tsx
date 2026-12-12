@@ -89,7 +89,7 @@ function CourseStoryQueryClient({
     );
     setStoryQuery(
       queryClient,
-      popularCoursesQueryOptions().queryKey,
+      popularCoursesQueryOptions(sessionMemberId).queryKey,
       courseHome.popular ?? popularCourses,
     );
     if (sessionMemberId) {

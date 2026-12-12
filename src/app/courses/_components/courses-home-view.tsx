@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import type { RecommendedCoursesParams } from '@/shared/api';
 import { ToastProvider, useToast } from '@/shared/ui';
 
+import type { CourseSummary } from '../_model/course';
 import {
   canChangeCourseHomeSort,
   type CourseHomeSort,
@@ -43,7 +44,7 @@ interface CoursesHomeViewProps {
  * 코스 탭의 홈 화면입니다. Footer는 루트 레이아웃에서 표시합니다.
  *
  * 로그인 세션과 회원 취향을 따라 헤더와 섹션이 바뀝니다. 로그인하거나 로그아웃하면
- * 정렬과 화면 안 좋아요 상태를 새 사용자 상태의 처음 값으로 되돌립니다.
+ * 정렬을 새 사용자 상태의 처음 값으로 되돌리고, 목록과 좋아요 여부는 그 회원 기준으로 다시 불러옵니다.
  */
 export function CoursesHomeView({ viewer: viewerOverride, likeRequest }: CoursesHomeViewProps) {
   const viewerState = useCourseHomeViewer(viewerOverride);
@@ -77,6 +78,11 @@ interface CourseHomeSectionProps {
   recommendationParams: RecommendedCoursesParams;
 }
 
+/** 서버가 알려 준 좋아요 여부로 좋아요한 코스 ID를 모읍니다. */
+function getLikedCourseIds(courses: readonly CourseSummary[]) {
+  return new Set(courses.filter((course) => course.liked).map((course) => course.id));
+}
+
 const likeFailureMessages: Record<CourseLikeFailure, string> = {
   unauthorized: '로그인 후 이용할 수 있어요.',
   failed: '좋아요 처리에 실패했어요. 다시 시도해 주세요.',
@@ -98,7 +104,7 @@ function CourseHomeSection({
   const notice = getCourseHomeNotice(viewer);
   const title = getCourseHomeSortLabel(sort);
   const coursesQuery = useCourseHomeCourses({ viewer, sort, memberId, recommendationParams });
-  const { likedCourseIds, like } = useCourseLike({
+  const { like } = useCourseLike({
     viewer,
     request: likeRequest,
     onFailure: (failure, anchor) => {
@@ -130,7 +136,7 @@ function CourseHomeSection({
         courses={coursesQuery.data}
         key={sort}
         label={title}
-        likedCourseIds={likedCourseIds}
+        likedCourseIds={getLikedCourseIds(coursesQuery.data)}
         onLikeClick={(course, button) => void like(course, button)}
       />
     );

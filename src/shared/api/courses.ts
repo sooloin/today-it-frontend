@@ -39,6 +39,8 @@ export const courseCardSchema = z.object({
   visibility: z.enum(['PUBLIC', 'PRIVATE']),
   placeCount: z.number().int().nonnegative(),
   likeCount: z.number().int().nonnegative(),
+  /** 현재 회원의 좋아요 여부. 비회원이면 `false`이고, 값이 빠져 와도 `false`로 봅니다. */
+  liked: z.boolean().default(false),
   createdAt: z.string(),
   updatedAt: z.string().nullable(),
 });
