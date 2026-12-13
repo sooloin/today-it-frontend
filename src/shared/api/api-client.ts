@@ -2,8 +2,8 @@ type QueryValue = string | number | boolean;
 
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
-  /** 쿼리 문자열로 전달할 값 (`apiRequest`에서 인코딩 처리) */
-  query?: Record<string, QueryValue>;
+  /** 쿼리 문자열로 전달할 값 (`apiRequest`에서 인코딩 처리). 배열은 같은 키를 반복합니다. */
+  query?: Record<string, QueryValue | readonly QueryValue[]>;
   /** JSON으로 전송할 본문 */
   body?: unknown;
   signal?: AbortSignal;
@@ -60,7 +60,7 @@ async function readEnvelope(response: Response): Promise<ApiEnvelope | undefined
   }
 }
 
-function buildUrl(path: string, query?: Record<string, QueryValue>) {
+function buildUrl(path: string, query?: Record<string, QueryValue | readonly QueryValue[]>) {
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   if (!baseUrl) {
@@ -76,10 +76,14 @@ function buildUrl(path: string, query?: Record<string, QueryValue>) {
   const params = new URLSearchParams();
 
   for (const [key, value] of Object.entries(query)) {
-    params.set(key, String(value));
+    for (const item of Array.isArray(value) ? value : [value]) {
+      params.append(key, String(item));
+    }
   }
 
-  return `${url}?${params.toString()}`;
+  const search = params.toString();
+
+  return search ? `${url}?${search}` : url;
 }
 
 /**

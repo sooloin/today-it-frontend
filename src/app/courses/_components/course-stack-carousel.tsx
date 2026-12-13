@@ -42,7 +42,8 @@ interface CourseStackCarouselProps {
   courses: readonly CourseSummary[];
   /** 좋아요한 코스 ID 목록 */
   likedCourseIds?: ReadonlySet<string>;
-  onLikeClick: (course: CourseSummary) => void;
+  /** 좋아요 버튼 클릭 핸들러. 안내를 버튼 옆에 띄울 수 있도록 버튼 요소를 함께 넘깁니다. */
+  onLikeClick: (course: CourseSummary, button: HTMLButtonElement) => void;
 }
 
 /**
@@ -116,7 +117,7 @@ export function CourseStackCarousel({
                 course={course}
                 eager={Math.abs(offset) <= 1}
                 liked={likedCourseIds?.has(course.id)}
-                onLikeClick={() => onLikeClick(course)}
+                onLikeClick={(event) => onLikeClick(course, event.currentTarget)}
                 variant={isCurrent ? 'active' : 'inactive'}
               />
             </div>

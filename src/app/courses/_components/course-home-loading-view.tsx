@@ -37,11 +37,20 @@ export function CourseHomeLoadingView({ viewer: viewerOverride }: CourseHomeLoad
             <Icon className="text-icon-default" name="chevron-down" tone="inherit" />
           ) : null}
         </h2>
-        <p className="sr-only" role="status">
-          코스를 불러오고 있어요.
-        </p>
-        <CourseStackCarouselLoading />
+        <CourseHomeLoadingContent />
       </CourseHomeLayout>
+    </>
+  );
+}
+
+/** 코스 목록을 불러오는 동안 캐러셀 자리에 보여 주는 스켈레톤입니다. */
+export function CourseHomeLoadingContent() {
+  return (
+    <>
+      <p className="sr-only" role="status">
+        코스를 불러오고 있어요.
+      </p>
+      <CourseStackCarouselLoading />
     </>
   );
 }

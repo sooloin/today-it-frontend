@@ -1,9 +1,34 @@
 export type { ApiRequestOptions } from './api-client';
 export { ApiError, apiRequest, isApiError } from './api-client';
 export {
+  type CourseCardPlaceResponse,
+  courseCardPlaceSchema,
+  type CourseCardResponse,
+  courseCardSchema,
+  type CourseRegionResponse,
+  type CoursesPage,
+  courseThemeNames,
+  type CourseTransport,
+  getPopularCourses,
+  getRecommendedCourses,
+  likeCourse,
+  MAX_RECOMMENDATION_THEMES,
+  type PopularCoursesParams,
+  type RecommendedCourseResponse,
+  recommendedCourseSchema,
+  type RecommendedCoursesParams,
+  type RecommendedCoursesResponse,
+  toCourseThemeName,
+} from './courses';
+export {
+  getMemberProfile,
+  type MemberProfile,
+  memberProfileQueryOptions,
+  memberProfileSchema,
   type MemberProfileUpdate,
   type PreferredRegionCode,
   type PreferredTheme,
+  preferredThemeSchema,
   updateMemberProfile,
 } from './member';
 export {

@@ -38,14 +38,13 @@ export function getCourseHomeNotice(viewer: CourseViewer): CourseHomeNotice | nu
 }
 
 /**
- * 로그인 여부로 코스 화면의 사용자 상태를 정합니다.
- *
- * 로그인 응답에는 취향 설정 여부가 없어서 로그인한 회원은 `member`로 봅니다.
- * 취향 미설정(`member-without-preference`)은 회원 취향 정보를 받을 수 있게 되면 연결합니다.
+ * 로그인 여부와 취향 설정 여부로 코스 화면의 사용자 상태를 정합니다.
  * @param isLoggedIn 로그인한 회원 정보가 있는지 여부
+ * @param hasPreference 회원이 선호 지역이나 콘셉트를 설정했는지 여부 (기본값: `true`)
  */
-export function getCourseViewer(isLoggedIn: boolean): CourseViewer {
-  return isLoggedIn ? 'member' : 'guest';
+export function getCourseViewer(isLoggedIn: boolean, hasPreference = true): CourseViewer {
+  if (!isLoggedIn) return 'guest';
+  return hasPreference ? 'member' : 'member-without-preference';
 }
 
 /**

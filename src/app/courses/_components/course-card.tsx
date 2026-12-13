@@ -149,6 +149,8 @@ export function CourseCard({
               loading={eager ? 'eager' : 'lazy'}
               sizes="312px"
               src={course.coverImageSrc}
+              // 개발 서버의 임시 이미지(placehold.co)는 SVG라 이미지 최적화를 거치지 않습니다.
+              unoptimized={course.coverImageSrc.startsWith('https://placehold.co/1200x800')}
             />
           ) : (
             <div aria-label={`${course.title} 표지 없음`} className="absolute inset-0" role="img" />
@@ -272,6 +274,7 @@ function CourseStackPlace({
               loading={eager ? 'eager' : 'lazy'}
               sizes="336px"
               src={place.imageSrc}
+              unoptimized={place.imageSrc.startsWith('https://placehold.co/1200x800')}
             />
           ) : null}
         </div>
