@@ -8,7 +8,7 @@ import { ScrollSearchArea } from './scroll-search-area';
 
 export type BrowseSection = 'places' | 'courses';
 export type HeaderAuth = 'guest' | 'member';
-export type HeaderNavigation = 'tabs' | 'search';
+export type HeaderNavigation = 'tabs' | 'search' | 'none';
 
 export interface TopHeaderProps {
   /** 현재 활성화된 탐색 영역 (기본값: `places`) */
@@ -17,8 +17,10 @@ export interface TopHeaderProps {
   auth?: HeaderAuth;
   /** 프로필 칩에 표시할 닉네임 (기본값: `닉네임`) */
   nickname?: string;
-  /** 중앙 내비게이션 형태 (기본값: `tabs`) */
+  /** 중앙 내비게이션 형태 (`tabs` / `search` / `none`, 기본값: `tabs`) */
   navigation?: HeaderNavigation;
+  /** 탭 헤더 아래 스크롤 검색 영역 표시 여부 (기본값: `true`) */
+  showSearchArea?: boolean;
   /** 헤더나 스크롤 검색 영역에 표시할 검색 요소 */
   searchContent?: ReactNode;
   /** 스크롤 검색 영역에 필터 바가 포함되는지 여부 (기본값: `false`) */
@@ -28,13 +30,14 @@ export interface TopHeaderProps {
 /**
  * 서비스 탐색 탭이나 상단 검색창, 로그인 계정 상태를 표시하는 공용 TopHeader 컴포넌트입니다.
  *
- * navigation 값에 따라 상단 검색창 형태 또는 탭 내비게이션 형태로 전환합니다.
+ * `navigation` 값에 따라 상단 검색창 / 탭 내비게이션 / 내비게이션 없는 형태로 전환하며, 탭 형태에서는 `showSearchArea`가 `true`일 때만 스크롤 검색 영역을 표시합니다.
  */
 export function TopHeader({
   activeSection = 'places',
   auth = 'guest',
   nickname = '닉네임',
   navigation = 'tabs',
+  showSearchArea = true,
   searchContent,
   hasFilters = false,
 }: TopHeaderProps) {
@@ -63,26 +66,35 @@ export function TopHeader({
           <Link aria-label="ToDayIt 장소 목록" className="no-underline" href="/">
             <Logo />
           </Link>
-          <nav
-            aria-label="주요 메뉴"
-            className="flex h-header-height sm:absolute sm:bottom-0 sm:left-1/2 sm:-translate-x-1/2"
-          >
-            <Tab active={activeSection === 'places'} href="/places">
-              장소
-            </Tab>
-            <Tab active={activeSection === 'courses'} href="/courses">
-              코스
-            </Tab>
-          </nav>
+          {navigation === 'tabs' ? (
+            <nav
+              aria-label="주요 메뉴"
+              className="flex h-header-height sm:absolute sm:bottom-0 sm:left-1/2 sm:-translate-x-1/2"
+            >
+              <Tab active={activeSection === 'places'} href="/places">
+                장소
+              </Tab>
+              <Tab active={activeSection === 'courses'} href="/courses">
+                코스
+              </Tab>
+            </nav>
+          ) : null}
           <HeaderAccount auth={auth} nickname={nickname} />
         </div>
       </div>
       <div aria-hidden="true" className="h-header-height w-full shrink-0" />
-      <ScrollSearchArea hasFilters={hasFilters}>{searchContent}</ScrollSearchArea>
+      {showSearchArea ? (
+        <ScrollSearchArea hasFilters={hasFilters}>{searchContent}</ScrollSearchArea>
+      ) : null}
     </header>
   );
 }
 
+/**
+ * 헤더 우측의 계정 영역을 표시하는 내부 컴포넌트입니다.
+ *
+ * `auth`가 `member`이면 아바타와 닉네임이 포함된 프로필 칩을 표시하고, 그 외에는 로그인 버튼을 렌더링합니다.
+ */
 function HeaderAccount({ auth, nickname }: Pick<TopHeaderProps, 'auth' | 'nickname'>) {
   return auth === 'member' ? (
     <div

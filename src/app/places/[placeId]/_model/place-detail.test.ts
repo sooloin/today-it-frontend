@@ -2,7 +2,31 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, likePlace, scrapPlace, unscrapPlace } from '@/shared/api';
 
-import { filterPlaceMenus, getNextPhoto, placeDetailFixture } from './place-detail';
+import { filterPlaceMenus, getNextPhoto, mapPlaceDetail, placeDetailFixture } from './place-detail';
+
+describe('장소 상세 매핑', () => {
+  it('좌표 객체를 화면 모델에 보존하고 위치 표시용 주소를 유지한다', () => {
+    const response = {
+      placeId: 42,
+      name: '블루엘리펀트',
+      category: 'CAFE_DESSERT',
+      address: '서울특별시 성동구 연무장길 53',
+      location: { latitude: 37.5445, longitude: 127.0557 },
+      description: null,
+      openingHours: [],
+      images: [],
+      averageStayMinutes: 60,
+      liked: false,
+      scrapped: false,
+      visitorInfo: {},
+    } satisfies Parameters<typeof mapPlaceDetail>[0];
+
+    const place = mapPlaceDetail(response);
+
+    expect(place.location).toEqual({ latitude: 37.5445, longitude: 127.0557 });
+    expect(place.address).toBe('서울특별시 성동구 연무장길 53');
+  });
+});
 
 describe('장소 메뉴 분류', () => {
   it('전체 메뉴의 원래 순서를 유지한다', () => {

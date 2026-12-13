@@ -3,9 +3,9 @@ import './globals.css';
 import type { Metadata } from 'next';
 
 import { astaSans } from '@/app/fonts';
-import { Footer } from '@/shared/ui';
 
 import { LoginModalHost } from './_components/login-modal-host';
+import { SiteFooter } from './_components/site-footer';
 import Providers from './providers/query-provider';
 
 export const metadata: Metadata = {
@@ -21,11 +21,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           {children}
           <LoginModalHost />
         </Providers>
-        <Footer
-          termsHref="/terms"
-          privacyHref="/privacy"
-          contactHref="mailto:contact@example.com"
-        />
+        <SiteFooter />
       </body>
     </html>
   );

@@ -37,6 +37,17 @@ export const MemberTabs: Story = {
   },
 };
 
+export const GuestTabsWithoutSearch: Story = {
+  args: {
+    auth: 'guest',
+    navigation: 'tabs',
+    showSearchArea: false,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole('search')).not.toBeInTheDocument();
+  },
+};
+
 export const GuestSearch: Story = {
   args: {
     auth: 'guest',

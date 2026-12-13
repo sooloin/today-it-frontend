@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useMemo, useRef, useState } from 'react';
 
 import {
   Button,
@@ -10,10 +11,10 @@ import {
   Chip,
   CourseListItem,
   Divider,
-  Icon,
   IconButton,
   InfoCard,
   InfoTag,
+  KakaoMap,
   MenuCard,
   Modal,
   ModalTitle,
@@ -31,6 +32,7 @@ import {
   type MenuCategory,
   type PlaceDetail,
 } from '../_model/place-detail';
+import { getPlaceMapHref } from '../_model/place-map';
 import { usePlaceInteractions } from '../_model/use-place-interactions';
 
 const amenityLabels = {
@@ -40,12 +42,21 @@ const amenityLabels = {
   indoor: '실내 공간',
 };
 export interface PlaceDetailViewProps {
+  /** 화면에 표시할 장소 상세 정보 */
   place: PlaceDetail;
+  /** 초기 좋아요 상태 (기본값: `false`) */
   initialLiked?: boolean;
+  /** 초기 스크랩 상태 (기본값: `false`) */
   initialBookmarked?: boolean;
+  /** 지도 미리보기 오류 상태 초기값 (기본값: `false`) */
   initialMapError?: boolean;
 }
 
+/**
+ * 장소 상세 화면을 렌더링하는 PlaceDetailView 컴포넌트입니다.
+ *
+ * 알림 토스트 컨텍스트를 제공하기 위해 `ToastProvider`로 `PlaceDetailContent`를 감싸서 표시합니다.
+ */
 export function PlaceDetailView(props: PlaceDetailViewProps) {
   return (
     <ToastProvider>
@@ -54,6 +65,11 @@ export function PlaceDetailView(props: PlaceDetailViewProps) {
   );
 }
 
+/**
+ * 장소 상세 정보와 상호작용 UI를 구성하는 내부 컴포넌트입니다.
+ *
+ * 사진 캐러셀 / 소개 및 편의 정보 / 분류별 메뉴 목록 / 지도 미리보기와 길찾기 진입 / 포함 코스 목록을 표시하고, 링크 복사 / 스크랩 / 좋아요 상태를 관리합니다.
+ */
 function PlaceDetailContent({
   place,
   initialLiked = false,
@@ -66,7 +82,8 @@ function PlaceDetailContent({
   const [mapError, setMapError] = useState(initialMapError);
   const toast = useToast();
   const actionsRef = useRef<HTMLDivElement>(null);
-  const [dialog, setDialog] = useState<'map' | 'directions' | 'course' | 'scraps' | null>(null);
+  const [dialog, setDialog] = useState<'course' | 'scraps' | null>(null);
+  const router = useRouter();
   const copying = useRef(false);
   const { liked, bookmarked, isScrapPending, isLikePending, toggleScrap, requestLike } =
     usePlaceInteractions({
@@ -89,7 +106,19 @@ function PlaceDetailContent({
       }));
   const courses = expandedCourses ? place.courses : place.courses.slice(0, 4);
   const photoIndex = Math.min(photo, Math.max(0, place.photoCount - 1));
+  const mapMarkers = useMemo(
+    () => [{ id: place.id, title: place.name, variant: 'pill' as const, ...place.location }],
+    [place.id, place.location, place.name],
+  );
 
+  /**
+   * 상단 액션 버튼 영역 아래에 장소 상세 알림 토스트를 표시한다.
+   *
+   * `link`가 `true`이면 스크랩 목록 모달을 여는 액션을 함께 추가한다.
+   *
+   * @param title 토스트에 표시할 안내 문구
+   * @param link 스크랩 목록 보기 액션 버튼 표시 여부 (기본값: `false`)
+   */
   function showNotice(title: string, link = false) {
     toast.add({
       id: 'place-detail-notice',
@@ -109,6 +138,11 @@ function PlaceDetailContent({
     });
   }
 
+  /**
+   * 현재 페이지 URL을 클립보드에 복사하고 결과에 따라 알림 토스트를 표시한다.
+   *
+   * 중복 실행을 막기 위해 복사가 진행 중인 동안에는 추가 요청을 무시한다.
+   */
   async function copyLink() {
     if (copying.current) return;
     copying.current = true;
@@ -328,46 +362,38 @@ function PlaceDetailContent({
             label="장소 이용 정보"
             className="xl:sticky xl:top-[138px]"
             map={
-              <div
-                className={`relative flex h-[220px] items-center justify-center overflow-hidden rounded-2xl ${mapError ? 'bg-surface-subtle' : 'bg-surface-placeholder'}`}
-              >
+              <div className="relative h-[220px] overflow-hidden rounded-2xl bg-surface-subtle">
                 {mapError ? (
-                  <div className="flex flex-col items-center gap-18">
+                  <div className="flex h-full flex-col items-center justify-center gap-18">
                     <IconButton
                       variant="round"
                       icon="refresh"
                       label="지도 다시 불러오기"
-                      onClick={() => {
-                        setMapError(false);
-                        setDialog('map');
-                      }}
+                      onClick={() => setMapError(false)}
                     />
                     <p className="text-body-b2 text-text-tertiary">지도를 불러오지 못했어요</p>
                   </div>
                 ) : (
-                  <button
-                    aria-label="장소 지도 보기"
-                    className="relative flex size-full cursor-pointer items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-                    type="button"
-                    onClick={() => setDialog('map')}
-                  >
-                    {place.mapImageSrc ? (
-                      <Image
-                        alt={`${place.name} 지도 미리보기`}
-                        src={place.mapImageSrc}
-                        fill
-                        sizes="460px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <Icon name="map" size={24} />
-                    )}
-                  </button>
+                  <>
+                    <KakaoMap
+                      center={place.location}
+                      label={`${place.name} 위치 지도`}
+                      level={4}
+                      markers={mapMarkers}
+                      className="pointer-events-none h-full min-h-0 w-full rounded-2xl"
+                    />
+                    <button
+                      aria-label={`${place.name} 지도 보기`}
+                      className="absolute inset-0 z-10 cursor-pointer rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+                      type="button"
+                      onClick={() => router.push(getPlaceMapHref(place.id, place.location, 'map'))}
+                    />
+                  </>
                 )}
               </div>
             }
             rows={[
-              { label: '위치', value: place.location || place.address },
+              { label: '위치', value: place.address },
               {
                 label: '영업시간',
                 value: place.hours || '영업시간 정보를 확인할 수 없어요',
@@ -379,7 +405,7 @@ function PlaceDetailContent({
                 variant="cta"
                 icon="navigation"
                 className="w-full"
-                onClick={() => setDialog('directions')}
+                onClick={() => router.push(getPlaceMapHref(place.id, place.location, 'directions'))}
               >
                 길찾기
               </Button>
@@ -446,25 +472,12 @@ function PlaceDetailContent({
           if (!open) setDialog(null);
         }}
       >
-        <ModalTitle>
-          {dialog === 'map'
-            ? '장소 지도'
-            : dialog === 'directions'
-              ? '길찾기'
-              : dialog === 'scraps'
-                ? '스크랩 목록'
-                : '코스 상세'}
-        </ModalTitle>
+        <ModalTitle>{dialog === 'scraps' ? '스크랩 목록' : '코스 상세'}</ModalTitle>
         <p className="text-center text-body-b2 text-text-secondary">
           {dialog === 'scraps'
             ? '스크랩 목록 화면을 준비하고 있어요.'
-            : dialog === 'course'
-              ? '코스 상세 화면을 준비하고 있어요.'
-              : '지도와 길찾기 연결을 준비하고 있어요.'}
+            : '코스 상세 화면을 준비하고 있어요.'}
         </p>
-        {dialog !== 'course' && dialog !== 'scraps' ? (
-          <p className="text-center text-body-b2 break-keep text-text-secondary">{place.address}</p>
-        ) : null}
         <Button size="md" onClick={() => setDialog(null)}>
           확인
         </Button>
