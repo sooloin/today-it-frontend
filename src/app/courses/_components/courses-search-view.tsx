@@ -1,18 +1,15 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 
-import { courseSearchQueryOptions } from '../_api/course-search';
 import {
   type CourseFilterState,
   type CourseSort,
   getCourseSearchHref,
-  validateCourseFilters,
 } from '../_model/course-filters';
 import type { CourseViewer } from '../_model/course-home';
-import { useCourseRegions } from '../_model/use-course-regions';
+import { useCoursesSearch } from '../_model/use-courses-search';
 import type { CourseSearchPanel } from './course-search-controls';
 import { CourseSearchResults } from './course-search-results';
 import { CoursesTopHeader } from './courses-top-header';
@@ -29,17 +26,10 @@ export interface CoursesSearchViewProps {
 /** 검색어나 필터가 있을 때의 코스 탭 화면입니다. */
 export function CoursesSearchView({ query, initialFilters, sort, viewer }: CoursesSearchViewProps) {
   const router = useRouter();
-  const { regionsQuery, regions } = useCourseRegions();
   const [openPanel, setOpenPanel] = useState<CourseSearchPanel | null>(null);
   const editTriggerRef = useRef<HTMLElement | null>(null);
-  const needsRegions = initialFilters.regions.length > 0;
-  const regionsReady = !needsRegions || regions !== undefined;
-  const filters = validateCourseFilters(initialFilters, regions);
-  const coursesQuery = useQuery({
-    ...courseSearchQueryOptions({ query, filters, sort, regions: regions ?? [] }),
-    enabled: regionsReady,
-  });
-  const isRegionsError = needsRegions && !regions && regionsQuery.isError;
+  const coursesSearch = useCoursesSearch({ query, initialFilters, sort });
+  const { filters, regions } = coursesSearch;
 
   function search(nextQuery: string, nextFilters: CourseFilterState, nextSort = sort) {
     router.push(getCourseSearchHref(nextQuery, nextFilters, nextSort));
@@ -57,25 +47,26 @@ export function CoursesSearchView({ query, initialFilters, sort, viewer }: Cours
         viewer={viewer}
       />
       <CourseSearchResults
-        courses={coursesQuery.data ?? []}
+        courses={coursesSearch.courses}
         filters={filters}
-        isError={isRegionsError || coursesQuery.isError}
-        isLoading={!isRegionsError && (!regionsReady || coursesQuery.isPending)}
+        hasNextPage={coursesSearch.hasNextPage}
+        isError={coursesSearch.isError}
+        isFetchingNextPage={coursesSearch.isFetchingNextPage}
+        isLoading={coursesSearch.isLoading}
         onCourseClick={(course) => router.push(`/courses/${encodeURIComponent(course.id)}`)}
         onEditFilters={() => {
           editTriggerRef.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
           setOpenPanel('region');
         }}
-        onRetry={() => {
-          if (isRegionsError) void regionsQuery.refetch();
-          else void coursesQuery.refetch();
-        }}
+        onLoadMore={coursesSearch.fetchNextPage}
+        onRetry={coursesSearch.retry}
         onSearch={(nextQuery, nextFilters) => search(nextQuery, nextFilters)}
         onSortChange={(nextSort) => search(query, filters, nextSort)}
         query={query}
         regions={regions ?? []}
         sort={sort}
+        totalCount={coursesSearch.totalCount}
       />
     </>
   );

@@ -3,12 +3,13 @@ import {
   getDistrictLabel,
   getRegionLabel,
   getRegionSelectionCount,
-  matchesRegionSelections,
   normalizeRegionSelections,
   type RegionOption,
   type RegionSelection,
   type RegionSelectionGuard,
+  toRegionApiParams,
 } from '@/features/region-filter';
+import type { CourseDuration, CourseListParams } from '@/shared/api';
 
 import type { CourseSummary } from './course';
 
@@ -22,12 +23,12 @@ export const courseConcepts = [
   { id: 'unique', label: '이색적' },
 ] as const;
 
-/** 소요 시간 옵션입니다. `전체`는 `null`입니다. */
+/** 소요 시간 옵션입니다. `전체`는 `null`입니다. `apiValue`는 코스 목록 API의 `duration` 값입니다. */
 export const courseDurations = [
-  { id: 'UNDER_2H', label: '2시간 이하', minExclusive: 0, maxInclusive: 120 },
-  { id: 'BETWEEN_2H_4H', label: '2~4시간', minExclusive: 120, maxInclusive: 240 },
-  { id: 'OVER_4H', label: '4시간 초과', minExclusive: 240, maxInclusive: Infinity },
-] as const;
+  { id: 'UNDER_2H', label: '2시간 이하', apiValue: 'UNDER_2_HOURS' },
+  { id: 'BETWEEN_2H_4H', label: '2~4시간', apiValue: 'TWO_TO_FOUR_HOURS' },
+  { id: 'OVER_4H', label: '4시간 초과', apiValue: 'OVER_4_HOURS' },
+] as const satisfies readonly { id: string; label: string; apiValue: CourseDuration }[];
 
 export type CourseConceptId = (typeof courseConcepts)[number]['id'];
 export type CourseDurationId = (typeof courseDurations)[number]['id'];
@@ -261,46 +262,55 @@ export function matchesCourseQuery(
   return getQueryTerms(query).every((term) => searchableText.includes(term));
 }
 
-/** 검색어와 필터에 맞는 코스를 정렬해 반환합니다. 여러 콘셉트는 OR, 나머지는 AND로 비교합니다. */
-export function searchCourses(
-  courses: readonly CourseSummary[],
-  query: string,
+/**
+ * 화면 필터와 정렬을 코스 목록 API 조건으로 바꿉니다.
+ *
+ * 지역은 시/군/구를 고르면 하위 구 코드까지 함께 보내고(서버가 자동으로 넣지 않음),
+ * 콘셉트는 표시 이름을 그대로 API 콘셉트 이름으로 씁니다. 서버 기본 정렬은 최신순이라 정렬은 항상 보냅니다.
+ * @param filters 검증한 코스 필터
+ * @param sort 결과 정렬
+ * @param regions 하위 구를 찾을 지역 목록
+ */
+export function toCourseApiParams(
   filters: CourseFilterState,
   sort: CourseSort,
-  regionOptions: readonly RegionOption[] = [],
-) {
-  const conceptLabels: string[] = courseConcepts
+  regions: readonly RegionOption[] = [],
+): CourseListParams {
+  const themes = courseConcepts
     .filter((concept) => filters.conceptIds.includes(concept.id))
-    .map((concept) => concept.label);
+    .map((concept) => concept.label)
+    .slice(0, MAX_COURSE_CONCEPTS);
   const duration = courseDurations.find((option) => option.id === filters.durationId);
 
-  return courses
-    .filter(
-      (course) =>
-        matchesCourseQuery(course, query) &&
-        matchesRegionSelections(course.location, filters.regions, regionOptions) &&
-        (conceptLabels.length === 0 ||
-          course.concepts.some((concept) => conceptLabels.includes(concept))) &&
-        (!duration ||
-          (course.durationMinutes !== null &&
-            course.durationMinutes > duration.minExclusive &&
-            course.durationMinutes <= duration.maxInclusive)),
-    )
-    .sort((a, b) =>
-      sort === 'LATEST'
-        ? b.publishedAt.localeCompare(a.publishedAt)
-        : b.likeCount - a.likeCount || b.publishedAt.localeCompare(a.publishedAt),
-    );
+  return {
+    sort,
+    ...(filters.regions.length ? { regions: toRegionApiParams(filters.regions, regions) } : {}),
+    ...(themes.length ? { themes } : {}),
+    ...(duration ? { duration: duration.apiValue } : {}),
+  };
+}
+
+/**
+ * 검색어에 맞는 코스만 남깁니다. 코스 검색 API가 없어 받아 온 목록에서 거르며, 순서는 그대로 둡니다.
+ * @param courses 정렬된 코스 목록
+ * @param query 검색어. 비어 있으면 목록을 그대로 반환합니다.
+ */
+export function filterCoursesByQuery<
+  T extends Pick<CourseSummary, 'title' | 'region' | 'concepts'>,
+>(courses: readonly T[], query: string): T[] {
+  if (getQueryTerms(query).length === 0) return [...courses];
+  return courses.filter((course) => matchesCourseQuery(course, query));
 }
 
 /** 자동완성 최대 개수입니다. */
 export const MAX_COURSE_SUGGESTIONS = 5;
 
-/** 검색어 자동완성 코스입니다 (인기순). */
+/**
+ * 검색어 자동완성 코스입니다. 인기순으로 받은 목록의 앞에서부터 고릅니다.
+ * @param courses 인기순 코스 목록
+ * @param query 검색어
+ */
 export function getCourseSuggestions(courses: readonly CourseSummary[], query: string) {
   if (getQueryTerms(query).length === 0) return [];
-  return searchCourses(courses, query, emptyCourseFilters, 'POPULAR').slice(
-    0,
-    MAX_COURSE_SUGGESTIONS,
-  );
+  return filterCoursesByQuery(courses, query).slice(0, MAX_COURSE_SUGGESTIONS);
 }

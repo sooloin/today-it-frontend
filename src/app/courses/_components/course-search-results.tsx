@@ -37,11 +37,18 @@ export interface CourseSearchResultsProps {
   filters: CourseFilterState;
   regions: readonly RegionOption[];
   sort: CourseSort;
-  /** 조건에 맞는 전체 코스 (정렬 완료) */
+  /** 지금까지 받은 코스 (정렬 완료) */
   courses: readonly CourseSummary[];
+  /** 조건에 맞는 전체 코스 수 */
+  totalCount: number;
+  /** 서버에 아직 받지 않은 페이지가 있는지 여부 */
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
+  /** 다음 페이지를 받습니다. */
+  onLoadMore: () => void;
   onSortChange: (sort: CourseSort) => void;
   /** 둘 다 비면 코스 홈으로 갑니다. */
   onSearch: (query: string, filters: CourseFilterState) => void;
@@ -56,9 +63,13 @@ export function CourseSearchResults({
   regions,
   sort,
   courses,
+  totalCount,
+  hasNextPage,
+  isFetchingNextPage,
   isLoading,
   isError,
   onRetry,
+  onLoadMore,
   onSortChange,
   onSearch,
   onEditFilters,
@@ -74,6 +85,7 @@ export function CourseSearchResults({
   const visibleCourses = courses.slice(0, visibleCount);
   const heading = hasQuery ? `‘${query.trim()}’ 검색 결과` : '필터 검색 결과';
   const isEmpty = !isLoading && !isError && courses.length === 0;
+  const hasMore = visibleCount < courses.length || hasNextPage;
   const showActions = !isError && !isEmpty;
 
   /** 필터가 있으면 필터만, 없으면 검색어를 초기화합니다. */
@@ -118,7 +130,7 @@ export function CourseSearchResults({
                 {heading}
               </h1>
               <p aria-live="polite" className="text-body-b3 text-text-tertiary">
-                {isLoading ? '코스를 찾고 있어요' : `${courses.length}개의 코스를 찾았어요`}
+                {isLoading ? '코스를 찾고 있어요' : `${totalCount}개의 코스를 찾았어요`}
               </p>
             </div>
             {showActions ? (
@@ -204,13 +216,16 @@ export function CourseSearchResults({
                   </li>
                 ))}
               </ul>
-              {visibleCount < courses.length ? (
+              {hasMore ? (
                 <LoadMoreButton
                   className="self-center"
-                  count={`${visibleCourses.length} / ${courses.length}`}
-                  onClick={() =>
-                    setVisibleCount((count) => Math.min(count + PAGE_SIZE, courses.length))
-                  }
+                  count={`${visibleCourses.length} / ${totalCount}`}
+                  disabled={isFetchingNextPage}
+                  onClick={() => {
+                    // 받은 코스로 다음 8개를 채울 수 없으면 서버에서 다음 페이지를 받습니다.
+                    if (visibleCount + PAGE_SIZE > courses.length && hasNextPage) onLoadMore();
+                    setVisibleCount((count) => count + PAGE_SIZE);
+                  }}
                 />
               ) : null}
             </div>

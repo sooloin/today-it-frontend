@@ -5,6 +5,7 @@ import { regionOptionFixtures as regions } from '@/features/region-filter';
 import {
   type CourseFilterState,
   emptyCourseFilters,
+  filterCoursesByQuery,
   getCourseFilterChips,
   getCourseFilterCount,
   getCourseSearchHref,
@@ -12,8 +13,8 @@ import {
   MAX_COURSE_SUGGESTIONS,
   normalizeCourseFilters,
   normalizeCourseSort,
-  searchCourses,
   setCourseDuration,
+  toCourseApiParams,
   toggleCourseConcept,
   validateCourseFilters,
 } from './course-filters';
@@ -135,87 +136,74 @@ describe('선택한 필터 칩', () => {
   });
 });
 
-describe('코스 검색', () => {
-  it('부모 시/군구(수원시)를 고르면 하위 구(팔달구·영통구) 코스가 포함된다', () => {
-    const result = searchCourses(
-      searchableCourses,
-      '',
+describe('코스 필터를 목록 API 조건으로 변환', () => {
+  it('필터가 없으면 정렬만 보낸다', () => {
+    expect(toCourseApiParams(emptyCourseFilters, 'POPULAR')).toEqual({ sort: 'POPULAR' });
+    expect(toCourseApiParams(emptyCourseFilters, 'LATEST')).toEqual({ sort: 'LATEST' });
+  });
+
+  it('시/도 전체는 빈 시/군/구 목록으로 보낸다', () => {
+    expect(
+      toCourseApiParams(
+        { ...emptyCourseFilters, regions: [{ regionId: '11', districtIds: [] }] },
+        'POPULAR',
+        regions,
+      ).regions,
+    ).toEqual([{ sidoCode: '11', sigunguCodes: [] }]);
+  });
+
+  it('부모 시/군/구(수원시)를 고르면 하위 구 코드도 함께 보낸다', () => {
+    const [region] = toCourseApiParams(
       { ...emptyCourseFilters, regions: [suwon] },
       'POPULAR',
       regions,
-    );
-    expect(result).toHaveLength(8);
-    expect(result.every((course) => course.location.regionId === '41')).toBe(true);
+    ).regions!;
+    expect(region?.sidoCode).toBe('41');
+    expect(region?.sigunguCodes[0]).toBe('110');
+    expect(region?.sigunguCodes.length).toBeGreaterThan(1);
   });
 
-  it('검색어·콘셉트(OR)·시간을 모두 만족하는 코스만 남긴다', () => {
-    const result = searchCourses(
-      searchableCourses,
-      '행궁동',
-      { regions: [], conceptIds: ['romantic', 'quiet'], durationId: 'BETWEEN_2H_4H' },
-      'POPULAR',
-      regions,
-    );
-    expect(result.map((course) => course.title)).toEqual([
-      '수원화성 야경 코스',
-      '행궁동 로맨틱 산책 코스',
-      '수원천 노을 산책',
-    ]);
-  });
-
-  it('2시간 이하는 120분을 포함하고 2~4시간은 120분을 포함하지 않는다', () => {
-    const under = searchCourses(
-      searchableCourses,
-      '',
-      setCourseDuration(emptyCourseFilters, 'UNDER_2H'),
-      'POPULAR',
-    );
-    const between = searchCourses(
-      searchableCourses,
-      '',
-      setCourseDuration(emptyCourseFilters, 'BETWEEN_2H_4H'),
-      'POPULAR',
-    );
-    expect(under.some((course) => course.durationMinutes === 120)).toBe(true);
+  it('콘셉트는 API 콘셉트 이름으로, 소요 시간은 API 구간 값으로 바꾼다', () => {
     expect(
-      between.every(
-        (course) =>
-          course.durationMinutes !== null &&
-          course.durationMinutes > 120 &&
-          course.durationMinutes <= 240,
+      toCourseApiParams(
+        { regions: [], conceptIds: ['romantic', 'quiet'], durationId: 'BETWEEN_2H_4H' },
+        'LATEST',
+      ),
+    ).toEqual({ sort: 'LATEST', themes: ['조용함', '로맨틱'], duration: 'TWO_TO_FOUR_HOURS' });
+    expect(toCourseApiParams(setCourseDuration(emptyCourseFilters, 'UNDER_2H'), 'POPULAR')).toEqual(
+      { sort: 'POPULAR', duration: 'UNDER_2_HOURS' },
+    );
+    expect(toCourseApiParams(setCourseDuration(emptyCourseFilters, 'OVER_4H'), 'POPULAR')).toEqual({
+      sort: 'POPULAR',
+      duration: 'OVER_4_HOURS',
+    });
+  });
+});
+
+describe('코스 검색어', () => {
+  it('제목·지역·콘셉트에 검색어의 모든 단어가 있는 코스만 순서대로 남긴다', () => {
+    const result = filterCoursesByQuery(searchableCourses, '행궁동 로맨틱');
+    expect(result.length).toBeGreaterThan(0);
+    expect(
+      result.every((course) =>
+        ['행궁동', '로맨틱'].every((term) =>
+          [course.title, course.region, ...course.concepts].join(' ').includes(term),
+        ),
       ),
     ).toBe(true);
+    const order = result.map((course) => searchableCourses.indexOf(course));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('소요 시간을 모르는 코스는 시간 필터에서 제외한다', () => {
-    const unknownDuration = { ...searchableCourses[0]!, id: 'unknown', durationMinutes: null };
-    const result = searchCourses(
-      [unknownDuration],
-      '',
-      setCourseDuration(emptyCourseFilters, 'UNDER_2H'),
-      'POPULAR',
-    );
-
-    expect(result).toEqual([]);
-    expect(searchCourses([unknownDuration], '', emptyCourseFilters, 'POPULAR')).toHaveLength(1);
+  it('검색어가 비어 있으면 목록을 그대로 준다', () => {
+    expect(filterCoursesByQuery(searchableCourses, '  ')).toEqual(searchableCourses);
   });
 
-  it('인기순은 좋아요 많은 순, 최신 등록순은 공개일 최신 순이다', () => {
-    const popular = searchCourses(searchableCourses, '', emptyCourseFilters, 'POPULAR');
-    const latest = searchCourses(searchableCourses, '', emptyCourseFilters, 'LATEST');
-    expect(popular[0].likeCount).toBe(
-      Math.max(...searchableCourses.map((course) => course.likeCount)),
-    );
-    expect(latest[0].publishedAt >= latest.at(-1)!.publishedAt).toBe(true);
-  });
-
-  it('자동완성은 검색어가 있을 때만 최대 5개를 준다', () => {
+  it('자동완성은 검색어가 있을 때만 앞에서부터 최대 5개를 준다', () => {
     expect(getCourseSuggestions(searchableCourses, '  ')).toEqual([]);
+    expect(getCourseSuggestions(searchableCourses, '행궁동')).toEqual(
+      filterCoursesByQuery(searchableCourses, '행궁동').slice(0, MAX_COURSE_SUGGESTIONS),
+    );
     expect(getCourseSuggestions(searchableCourses, '행궁동')).toHaveLength(MAX_COURSE_SUGGESTIONS);
-    expect(
-      getCourseSuggestions(searchableCourses, '성수').every((course) =>
-        course.region.includes('성수'),
-      ),
-    ).toBe(true);
   });
 });

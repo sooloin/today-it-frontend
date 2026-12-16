@@ -3,10 +3,12 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { useQuery } from '@tanstack/react-query';
 
+import { useSessionStore } from '@/app/_model/session-store';
 import { Button, Icon, ModalBackdrop, ModalTitle, SearchBar } from '@/shared/ui';
 
-import { courseSuggestionQueryOptions } from '../_api/course-search';
+import { courseSuggestionSourceQueryOptions } from '../_api/course-search';
 import type { CourseSummary } from '../_model/course';
+import { getCourseSuggestions } from '../_model/course-filters';
 
 export interface CourseSearchSuggestionPopupProps {
   query: string;
@@ -28,9 +30,13 @@ export function CourseSearchSuggestionPopup({
   searchDisabled = false,
 }: CourseSearchSuggestionPopupProps) {
   const normalizedQuery = query.trim();
-  const suggestionsQuery = useQuery(courseSuggestionQueryOptions(query));
-  const suggestions = normalizedQuery ? (suggestionsQuery.data ?? []) : [];
-  const isUpdating = suggestionsQuery.isPlaceholderData;
+  const memberId = useSessionStore((state) => state.member?.memberId) ?? '';
+  // 코스 검색 API가 없어서 인기순 전체 목록을 한 번 받아 두고 입력할 때마다 그 안에서 고릅니다.
+  const suggestionsQuery = useQuery({
+    ...courseSuggestionSourceQueryOptions(memberId),
+    enabled: normalizedQuery.length > 0,
+  });
+  const suggestions = getCourseSuggestions(suggestionsQuery.data ?? [], normalizedQuery);
 
   return (
     <Dialog.Root
@@ -71,7 +77,7 @@ export function CourseSearchSuggestionPopup({
                 코스를 검색하고 있어요.
               </p>
             ) : suggestions.length > 0 ? (
-              <ul aria-busy={isUpdating || undefined} aria-label="코스 검색 제안">
+              <ul aria-label="코스 검색 제안">
                 {suggestions.map((course) => (
                   <li key={course.id}>
                     <button
