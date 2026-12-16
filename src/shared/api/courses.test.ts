@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getPopularCourses, getRecommendedCourses, likeCourse, toCourseThemeName } from './courses';
+import {
+  getAllCourses,
+  getCourses,
+  getPopularCourses,
+  getRecommendedCourses,
+  likeCourse,
+  serializeCourseListParams,
+  toCourseThemeName,
+} from './courses';
 
 const region = {
   sidoCode: '11',
@@ -136,6 +144,87 @@ describe('코스 API', () => {
       'https://api.test/api/v1/courses/7/like',
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+});
+
+describe('코스 목록 조회', () => {
+  const listCourse = {
+    ...recommendedCourse,
+    durationMinutes: 180,
+    createdAt: '2026-11-01T10:00:00',
+  };
+
+  it('조건이 없으면 기본 정렬(최신순)과 페이지만 보낸다', () => {
+    expect(serializeCourseListParams()).toEqual({ page: 0, size: 20, sort: 'LATEST' });
+  });
+
+  it('빈 지역과 ALL 소요 시간은 보내지 않는다', () => {
+    expect(serializeCourseListParams({ regions: [], themes: [], duration: 'ALL' })).toEqual({
+      page: 0,
+      size: 20,
+      sort: 'LATEST',
+    });
+  });
+
+  it('지역은 JSON 문자열, 콘셉트는 같은 키 반복으로 보낸다', async () => {
+    stubResponse({ content: [listCourse], page: 1, size: 8, totalElements: 9, totalPages: 2 });
+
+    const page = await getCourses({
+      regions: [{ sidoCode: '41', sigunguCodes: ['110', '111'] }],
+      themes: ['로맨틱', '아늑함'],
+      duration: 'TWO_TO_FOUR_HOURS',
+      sort: 'POPULAR',
+      page: 1,
+      size: 8,
+    });
+
+    const url = new URL(vi.mocked(fetch).mock.calls[0]?.[0] as string);
+    expect(url.pathname).toBe('/api/v1/courses');
+    expect(url.searchParams.get('regions')).toBe(
+      '[{"sidoCode":"41","sigunguCodes":["110","111"]}]',
+    );
+    expect(url.searchParams.getAll('themes')).toEqual(['로맨틱', '아늑함']);
+    expect(url.searchParams.get('duration')).toBe('TWO_TO_FOUR_HOURS');
+    expect(url.searchParams.get('sort')).toBe('POPULAR');
+    expect(url.searchParams.get('page')).toBe('1');
+    expect(url.searchParams.get('size')).toBe('8');
+    expect(page.totalElements).toBe(9);
+  });
+
+  it('콘셉트가 3개 이상이면 요청하지 않는다', () => {
+    expect(() => serializeCourseListParams({ themes: ['로맨틱', '아늑함', '조용함'] })).toThrow();
+  });
+
+  it('전체 조회는 100개씩 마지막 페이지까지 이어 받는다', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          success: true,
+          data: { content: [listCourse], page: 0, size: 100, totalElements: 2, totalPages: 2 },
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          success: true,
+          data: {
+            content: [{ ...listCourse, courseId: 8 }],
+            page: 1,
+            size: 100,
+            totalElements: 2,
+            totalPages: 2,
+          },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const courses = await getAllCourses({ sort: 'POPULAR' });
+
+    expect(courses.map((course) => course.courseId)).toEqual([7, 8]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const secondUrl = new URL(fetchMock.mock.calls[1]?.[0] as string);
+    expect(secondUrl.searchParams.get('page')).toBe('1');
+    expect(secondUrl.searchParams.get('size')).toBe('100');
   });
 });
 

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { apiRequest } from './api-client';
 import type { PreferredTheme } from './member';
-import { placeCategorySchema } from './places';
+import { placeCategorySchema, placeRegionFilterSchema } from './places';
 
 export const courseTransportSchema = z.enum(['CAR', 'WALKING', 'PUBLIC_TRANSPORT']);
 
@@ -120,6 +120,80 @@ export interface RecommendedCoursesParams {
 }
 
 type RequestOptions = { signal?: AbortSignal };
+
+/** 코스 목록 소요 시간 구간입니다. `ALL`이면 시간 조건을 걸지 않습니다. */
+export const courseDurationSchema = z.enum([
+  'ALL',
+  'UNDER_2_HOURS',
+  'TWO_TO_FOUR_HOURS',
+  'OVER_4_HOURS',
+]);
+
+/** 코스 목록 조회에 함께 보낼 수 있는 콘셉트 최대 개수입니다. */
+export const MAX_COURSE_LIST_THEMES = 2;
+
+const courseListParamsSchema = z.object({
+  /** 시·도와 시·군·구 코드 목록. 하위 구 코드는 서버가 자동으로 넣지 않습니다. */
+  regions: z.array(placeRegionFilterSchema).optional(),
+  /** 콘셉트 이름 (최대 2개) */
+  themes: z.array(z.string()).max(MAX_COURSE_LIST_THEMES).optional(),
+  duration: courseDurationSchema.optional(),
+  transport: courseTransportSchema.optional(),
+  sort: z.enum(['LATEST', 'POPULAR']).default('LATEST'),
+  page: z.number().int().nonnegative().default(0),
+  size: z.number().int().min(1).max(100).default(20),
+});
+
+export type CourseDuration = z.infer<typeof courseDurationSchema>;
+export type CourseListParams = Omit<z.input<typeof courseListParamsSchema>, 'page'>;
+export type CourseListPageParams = CourseListParams & { page?: number };
+
+/**
+ * 코스 목록 조건을 API 쿼리로 바꿉니다.
+ *
+ * 빈 `regions`를 보내면 서버가 400을 주므로 지역이 없으면 빼고, `ALL` 소요 시간도 생략합니다.
+ * @param params 코스 목록 조건
+ */
+export function serializeCourseListParams(params: CourseListPageParams = {}) {
+  const { regions, themes, duration, transport, sort, page, size } =
+    courseListParamsSchema.parse(params);
+  return {
+    page,
+    size,
+    sort,
+    ...(regions?.length ? { regions: JSON.stringify(regions) } : {}),
+    ...(themes?.length ? { themes } : {}),
+    ...(duration && duration !== 'ALL' ? { duration } : {}),
+    ...(transport ? { transport } : {}),
+  };
+}
+
+/** 조건에 맞는 코스 목록 한 페이지를 조회합니다. 로그인하면 `liked`가 회원 기준으로 옵니다. */
+export async function getCourses(
+  params: CourseListPageParams = {},
+  { signal }: RequestOptions = {},
+): Promise<CoursesPage> {
+  const data = await apiRequest<unknown>('/api/v1/courses', {
+    query: serializeCourseListParams(params),
+    signal,
+  });
+  return coursesPageSchema.parse(data);
+}
+
+/** 한 번에 받을 수 있는 최대 개수(100개)로 조건에 맞는 코스를 끝까지 조회합니다. */
+export async function getAllCourses(
+  params: CourseListParams = {},
+  options: RequestOptions = {},
+): Promise<CourseCardResponse[]> {
+  const request = { ...params, size: 100 };
+  const firstPage = await getCourses({ ...request, page: 0 }, options);
+  const courses = [...firstPage.content];
+  for (let page = 1; page < firstPage.totalPages; page += 1) {
+    const nextPage = await getCourses({ ...request, page }, options);
+    courses.push(...nextPage.content);
+  }
+  return courses;
+}
 
 /** 인기순 코스 목록을 조회합니다. */
 export async function getPopularCourses(
