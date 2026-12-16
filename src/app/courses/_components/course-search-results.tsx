@@ -224,7 +224,10 @@ export function CourseSearchResults({
                   onClick={() => {
                     // 받은 코스로 다음 8개를 채울 수 없으면 서버에서 다음 페이지를 받습니다.
                     if (visibleCount + PAGE_SIZE > courses.length && hasNextPage) onLoadMore();
-                    setVisibleCount((count) => count + PAGE_SIZE);
+                    // 다음 페이지 요청이 실패한 뒤 다시 눌러도 받은 개수보다 한 번 분량 이상 앞서가지 않게 합니다.
+                    setVisibleCount((count) =>
+                      Math.min(count + PAGE_SIZE, courses.length + PAGE_SIZE),
+                    );
                   }}
                 />
               ) : null}
