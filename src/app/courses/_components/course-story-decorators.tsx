@@ -3,12 +3,22 @@ import { QueryClient, QueryClientProvider, type QueryKey } from '@tanstack/react
 import { type ReactNode, useState } from 'react';
 
 import { regionFixtures } from '@/features/region-filter';
-import { type MemberProfile, memberProfileQueryOptions, regionQueryOptions } from '@/shared/api';
+import {
+  type CourseListParams,
+  type MemberProfile,
+  memberProfileQueryOptions,
+  regionQueryOptions,
+} from '@/shared/api';
 
 import { popularCoursesQueryOptions, recommendedCoursesQueryOptions } from '../_api/course-home';
+import { courseSearchQueryKey } from '../_api/course-search';
 import type { CourseSummary } from '../_model/course';
 import { getCourseRecommendationParams } from '../_model/course-response';
-import { popularCourses, recommendedCourses } from '../_model/courses.fixtures';
+import {
+  popularCourses,
+  recommendedCourses,
+  searchCourseFixtures,
+} from '../_model/courses.fixtures';
 
 /** 스토리에서 흉내 낼 조회 상태입니다. 데이터를 넘기면 바로 성공 상태가 됩니다. */
 export type StoryQueryState<T> = T | 'loading' | 'error';
@@ -63,6 +73,37 @@ function setStoryQuery<T>(queryClient: QueryClient, queryKey: QueryKey, state: S
   queryClient.setQueryData(queryKey, state);
 }
 
+/**
+ * 코스 검색 조회가 캐시에 생기는 순간 임시 데이터로 결과를 채웁니다.
+ *
+ * 검색 조건(쿼리 키)은 스토리 인자에 따라 달라서 미리 넣을 수 없으므로, 조회가 시작되기 전에 채워 실제 API를 부르지 않게 합니다.
+ */
+function seedCourseSearchQueries(queryClient: QueryClient) {
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== 'added') return;
+    const [scope, action, kind, , params] = event.query.queryKey as unknown[];
+    if (scope !== courseSearchQueryKey[0] || action !== courseSearchQueryKey[1]) return;
+    const courses = searchCourseFixtures(params as CourseListParams);
+
+    if (kind === 'all') {
+      event.query.setData(courses);
+    } else if (kind === 'list') {
+      event.query.setData({
+        pages: [
+          {
+            content: courses,
+            page: 0,
+            size: courses.length || 1,
+            totalElements: courses.length,
+            totalPages: 1,
+          },
+        ],
+        pageParams: [0],
+      });
+    }
+  });
+}
+
 function CourseStoryQueryClient({
   regionsState,
   courseHome = {},
@@ -78,6 +119,7 @@ function CourseStoryQueryClient({
       defaultOptions: { queries: { retry: false, retryOnMount: false, staleTime: Infinity } },
     });
     setStoryQuery(queryClient, regionQueryOptions.queryKey, regionsState ?? regionFixtures);
+    seedCourseSearchQueries(queryClient);
     const { sessionMemberId = '', profile = 'loading' } = courseHome;
     const recommendationParams =
       typeof profile === 'object' ? getCourseRecommendationParams(profile) : {};

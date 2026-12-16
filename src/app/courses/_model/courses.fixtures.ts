@@ -1,3 +1,5 @@
+import type { CourseListParams } from '@/shared/api';
+
 import type { CoursePlace, CourseSummary } from './course';
 
 /** Storybook·테스트와 API 연결 전 코스 검색에서 쓰는 임시 장소 데이터입니다. */
@@ -406,4 +408,47 @@ export const searchableCourses: readonly CourseSummary[] = [...recommendedCourse
  */
 export function findCourseFixture(courseId: string) {
   return searchableCourses.find((course) => course.id === courseId);
+}
+
+const durationRanges = {
+  UNDER_2_HOURS: [0, 120],
+  TWO_TO_FOUR_HOURS: [120, 240],
+  OVER_4_HOURS: [240, Infinity],
+} as const;
+
+/**
+ * Storybook에서 코스 목록 API 대신 임시 데이터에서 조건에 맞는 코스를 찾습니다.
+ *
+ * 서버처럼 지역은 보낸 코드만, 콘셉트는 하나라도 맞으면(OR), 소요 시간은 구간(하한 초과·상한 이하)으로 거르고
+ * 소요 시간을 모르는 코스는 시간 조건에서 뺍니다.
+ * @param params 코스 목록 API 조건
+ */
+export function searchCourseFixtures({
+  regions = [],
+  themes = [],
+  duration,
+  sort = 'LATEST',
+}: CourseListParams = {}): CourseSummary[] {
+  const range = duration && duration !== 'ALL' ? durationRanges[duration] : undefined;
+  return searchableCourses
+    .filter(
+      (course) =>
+        (regions.length === 0 ||
+          regions.some(
+            (region) =>
+              region.sidoCode === course.location.regionId &&
+              (region.sigunguCodes.length === 0 ||
+                region.sigunguCodes.includes(course.location.districtId)),
+          )) &&
+        (themes.length === 0 || course.concepts.some((concept) => themes.includes(concept))) &&
+        (!range ||
+          (course.durationMinutes !== null &&
+            course.durationMinutes > range[0] &&
+            course.durationMinutes <= range[1])),
+    )
+    .sort((a, b) =>
+      sort === 'LATEST'
+        ? b.publishedAt.localeCompare(a.publishedAt)
+        : b.likeCount - a.likeCount || b.publishedAt.localeCompare(a.publishedAt),
+    );
 }

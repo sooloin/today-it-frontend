@@ -3,13 +3,29 @@ import { expect, fn, screen, userEvent, within } from 'storybook/test';
 
 import { regionOptionFixtures } from '@/features/region-filter';
 
+import type { CourseSummary } from '../_model/course';
 import {
   type CourseFilterState,
+  type CourseSort,
   emptyCourseFilters,
-  searchCourses,
+  filterCoursesByQuery,
+  toCourseApiParams,
 } from '../_model/course-filters';
-import { searchableCourses } from '../_model/courses.fixtures';
+import { searchCourseFixtures } from '../_model/courses.fixtures';
 import { CourseSearchResults } from './course-search-results';
+
+/** 임시 데이터에서 검색 결과를 만들고, 서버에서 전부 받은 것처럼 결과 수를 맞춥니다. */
+function searchArgs(
+  query: string,
+  filters: CourseFilterState,
+  sort: CourseSort = 'POPULAR',
+): { courses: CourseSummary[]; totalCount: number } {
+  const courses = filterCoursesByQuery(
+    searchCourseFixtures(toCourseApiParams(filters, sort, regionOptionFixtures)),
+    query,
+  );
+  return { courses, totalCount: courses.length };
+}
 
 const suwonFilters: CourseFilterState = {
   regions: [{ regionId: '41', districtIds: ['110'] }],
@@ -26,10 +42,13 @@ const meta = {
     filters: suwonFilters,
     regions: regionOptionFixtures,
     sort: 'POPULAR',
-    courses: searchCourses(searchableCourses, '', suwonFilters, 'POPULAR', regionOptionFixtures),
+    ...searchArgs('', suwonFilters),
+    hasNextPage: false,
+    isFetchingNextPage: false,
     isLoading: false,
     isError: false,
     onRetry: fn(),
+    onLoadMore: fn(),
     onSortChange: fn(),
     onSearch: fn(),
     onEditFilters: fn(),
@@ -66,7 +85,7 @@ export const LoadMore: Story = {
   args: {
     filters: emptyCourseFilters,
     query: '서울',
-    courses: searchCourses(searchableCourses, '서울', emptyCourseFilters, 'POPULAR'),
+    ...searchArgs('서울', emptyCourseFilters),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -79,12 +98,42 @@ export const LoadMore: Story = {
   },
 };
 
+/** 받은 코스를 다 보여 주면 [더 불러오기]가 서버에서 다음 페이지를 받습니다. */
+export const LoadNextPage: Story = {
+  args: (() => {
+    const { courses } = searchArgs('', emptyCourseFilters);
+    return {
+      filters: suwonFilters,
+      courses: courses.slice(0, 8),
+      totalCount: 20,
+      hasNextPage: true,
+    };
+  })(),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('20개의 코스를 찾았어요')).toBeVisible();
+    const loadMore = canvas.getByRole('button', { name: /더 불러오기/ });
+    await expect(loadMore).toHaveTextContent('8 / 20');
+    await userEvent.click(loadMore);
+    await expect(args.onLoadMore).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** 다음 페이지를 받는 동안 [더 불러오기]를 막습니다. */
+export const FetchingNextPage: Story = {
+  args: { ...LoadNextPage.args, isFetchingNextPage: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: /더 불러오기/ })).toBeDisabled();
+  },
+};
+
 /** 검색어 결과입니다. */
 export const SearchResult: Story = {
   args: {
     query: '행궁동',
     filters: emptyCourseFilters,
-    courses: searchCourses(searchableCourses, '행궁동', emptyCourseFilters, 'POPULAR'),
+    ...searchArgs('행궁동', emptyCourseFilters),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -106,13 +155,7 @@ export const SearchAndFilterResult: Story = {
   args: {
     query: '행궁동',
     filters: { ...suwonFilters, conceptIds: ['romantic'] },
-    courses: searchCourses(
-      searchableCourses,
-      '행궁동',
-      { ...suwonFilters, conceptIds: ['romantic'] },
-      'POPULAR',
-      regionOptionFixtures,
-    ),
+    ...searchArgs('행궁동', { ...suwonFilters, conceptIds: ['romantic'] }),
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -138,7 +181,7 @@ export const SortChange: Story = {
 
 /** 필터 결과 없음 상태입니다. */
 export const FilterEmpty: Story = {
-  args: { courses: [] },
+  args: { courses: [], totalCount: 0 },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('선택한 조건에 맞는 코스가 없어요')).toBeVisible();
@@ -158,6 +201,7 @@ export const SearchEmpty: Story = {
       'ㄱㄴㄷㄻㅄ아주아주긴검색어아주아주긴검색어아주아주긴검색어아주아주긴검색어아주아주긴검색어',
     filters: emptyCourseFilters,
     courses: [],
+    totalCount: 0,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -170,7 +214,7 @@ export const SearchEmpty: Story = {
 
 /** 로딩 상태입니다. */
 export const Loading: Story = {
-  args: { isLoading: true, courses: [] },
+  args: { isLoading: true, courses: [], totalCount: 0 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('코스를 찾고 있어요')).toBeVisible();
@@ -182,7 +226,7 @@ export const Loading: Story = {
 
 /** 오류 상태입니다. */
 export const ErrorState: Story = {
-  args: { isError: true, courses: [] },
+  args: { isError: true, courses: [], totalCount: 0 },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('alert')).toHaveTextContent('코스를 불러오지 못했어요');
