@@ -1,14 +1,15 @@
 'use client';
 
 import { Dialog } from '@base-ui/react/dialog';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { useSessionStore } from '@/app/_model/session-store';
 import { Button, Icon, ModalBackdrop, ModalTitle, SearchBar } from '@/shared/ui';
 
 import { courseSuggestionSourceQueryOptions } from '../_api/course-search';
-import type { CourseSummary } from '../_model/course';
-import { getCourseSuggestions } from '../_model/course-filters';
+import { type CourseSummary, uniqueCoursesById } from '../_model/course';
+import { getCourseSuggestions, MAX_COURSE_SUGGESTIONS } from '../_model/course-filters';
+import { useFetchRemainingPages } from '../_model/use-fetch-remaining-pages';
 
 export interface CourseSearchSuggestionPopupProps {
   query: string;
@@ -31,12 +32,25 @@ export function CourseSearchSuggestionPopup({
 }: CourseSearchSuggestionPopupProps) {
   const normalizedQuery = query.trim();
   const memberId = useSessionStore((state) => state.member?.memberId) ?? '';
-  // 코스 검색 API가 없어서 인기순 전체 목록을 한 번 받아 두고 입력할 때마다 그 안에서 고릅니다.
-  const suggestionsQuery = useQuery({
+  const enabled = normalizedQuery.length > 0;
+  // 코스 검색 API가 없어서 인기순 목록을 페이지로 받아 두고 입력할 때마다 그 안에서 고릅니다.
+  // 받은 페이지에서 자동완성 개수를 채우면 다음 페이지는 받지 않습니다.
+  const suggestionsQuery = useInfiniteQuery({
     ...courseSuggestionSourceQueryOptions(memberId),
-    enabled: normalizedQuery.length > 0,
+    enabled,
   });
-  const suggestions = getCourseSuggestions(suggestionsQuery.data ?? [], normalizedQuery);
+  const loadedCourses = uniqueCoursesById(
+    suggestionsQuery.data?.pages.flatMap((page) => page.content) ?? [],
+  );
+  const suggestions = getCourseSuggestions(loadedCourses, normalizedQuery);
+  useFetchRemainingPages(suggestionsQuery, enabled && suggestions.length < MAX_COURSE_SUGGESTIONS);
+  const isSearching =
+    suggestionsQuery.isPending ||
+    (suggestionsQuery.hasNextPage && !suggestionsQuery.isFetchNextPageError);
+  const retrySuggestions = () => {
+    if (suggestionsQuery.isFetchNextPageError) void suggestionsQuery.fetchNextPage();
+    else void suggestionsQuery.refetch();
+  };
 
   return (
     <Dialog.Root
@@ -68,11 +82,11 @@ export function CourseSearchSuggestionPopup({
             {suggestionsQuery.isError && suggestions.length === 0 ? (
               <div className="flex flex-col items-center gap-12 px-16 py-24" role="alert">
                 <p className="text-body-b3 text-text-muted">검색 제안을 불러오지 못했어요.</p>
-                <Button onClick={() => void suggestionsQuery.refetch()} size="sm">
+                <Button onClick={retrySuggestions} size="sm">
                   다시 시도
                 </Button>
               </div>
-            ) : normalizedQuery && suggestionsQuery.isPending ? (
+            ) : normalizedQuery && suggestions.length === 0 && isSearching ? (
               <p className="px-16 py-24 text-body-b3 text-text-muted" role="status">
                 코스를 검색하고 있어요.
               </p>

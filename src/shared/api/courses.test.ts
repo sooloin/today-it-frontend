@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  getAllCourses,
   getCourses,
   getPopularCourses,
   getRecommendedCourses,
@@ -60,10 +59,11 @@ describe('코스 API', () => {
 
     const page = await getPopularCourses({ size: 10 });
 
-    expect(fetch).toHaveBeenCalledWith(
-      'https://api.test/api/v1/courses?sort=POPULAR&page=0&size=10',
-      expect.anything(),
-    );
+    const url = new URL(vi.mocked(fetch).mock.calls[0]?.[0] as string);
+    expect(url.pathname).toBe('/api/v1/courses');
+    expect(url.searchParams.get('sort')).toBe('POPULAR');
+    expect(url.searchParams.get('page')).toBe('0');
+    expect(url.searchParams.get('size')).toBe('10');
     expect(page.content[0]?.durationMinutes).toBe(180);
   });
 
@@ -193,38 +193,6 @@ describe('코스 목록 조회', () => {
 
   it('콘셉트가 3개 이상이면 요청하지 않는다', () => {
     expect(() => serializeCourseListParams({ themes: ['로맨틱', '아늑함', '조용함'] })).toThrow();
-  });
-
-  it('전체 조회는 100개씩 마지막 페이지까지 이어 받는다', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        Response.json({
-          success: true,
-          data: { content: [listCourse], page: 0, size: 100, totalElements: 2, totalPages: 2 },
-        }),
-      )
-      .mockResolvedValueOnce(
-        Response.json({
-          success: true,
-          data: {
-            content: [{ ...listCourse, courseId: 8 }],
-            page: 1,
-            size: 100,
-            totalElements: 2,
-            totalPages: 2,
-          },
-        }),
-      );
-    vi.stubGlobal('fetch', fetchMock);
-
-    const courses = await getAllCourses({ sort: 'POPULAR' });
-
-    expect(courses.map((course) => course.courseId)).toEqual([7, 8]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const secondUrl = new URL(fetchMock.mock.calls[1]?.[0] as string);
-    expect(secondUrl.searchParams.get('page')).toBe('1');
-    expect(secondUrl.searchParams.get('size')).toBe('100');
   });
 });
 

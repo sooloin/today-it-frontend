@@ -132,6 +132,9 @@ export const courseDurationSchema = z.enum([
 /** 코스 목록 조회에 함께 보낼 수 있는 콘셉트 최대 개수입니다. */
 export const MAX_COURSE_LIST_THEMES = 2;
 
+/** 코스 목록 한 페이지로 받을 수 있는 최대 개수입니다. */
+export const MAX_COURSE_LIST_PAGE_SIZE = 100;
+
 const courseListParamsSchema = z.object({
   /** 시·도와 시·군·구 코드 목록. 하위 구 코드는 서버가 자동으로 넣지 않습니다. */
   regions: z.array(placeRegionFilterSchema).optional(),
@@ -141,7 +144,7 @@ const courseListParamsSchema = z.object({
   transport: courseTransportSchema.optional(),
   sort: z.enum(['LATEST', 'POPULAR']).default('LATEST'),
   page: z.number().int().nonnegative().default(0),
-  size: z.number().int().min(1).max(100).default(20),
+  size: z.number().int().min(1).max(MAX_COURSE_LIST_PAGE_SIZE).default(20),
 });
 
 export type CourseDuration = z.infer<typeof courseDurationSchema>;
@@ -180,31 +183,12 @@ export async function getCourses(
   return coursesPageSchema.parse(data);
 }
 
-/** 한 번에 받을 수 있는 최대 개수(100개)로 조건에 맞는 코스를 끝까지 조회합니다. */
-export async function getAllCourses(
-  params: CourseListParams = {},
-  options: RequestOptions = {},
-): Promise<CourseCardResponse[]> {
-  const request = { ...params, size: 100 };
-  const firstPage = await getCourses({ ...request, page: 0 }, options);
-  const courses = [...firstPage.content];
-  for (let page = 1; page < firstPage.totalPages; page += 1) {
-    const nextPage = await getCourses({ ...request, page }, options);
-    courses.push(...nextPage.content);
-  }
-  return courses;
-}
-
 /** 인기순 코스 목록을 조회합니다. */
-export async function getPopularCourses(
+export function getPopularCourses(
   { page = 0, size = 10 }: PopularCoursesParams = {},
-  { signal }: RequestOptions = {},
+  options: RequestOptions = {},
 ): Promise<CoursesPage> {
-  const data = await apiRequest<unknown>('/api/v1/courses', {
-    query: { sort: 'POPULAR', page, size },
-    signal,
-  });
-  return coursesPageSchema.parse(data);
+  return getCourses({ sort: 'POPULAR', page, size }, options);
 }
 
 /** 로그인한 회원의 추천 코스를 조회합니다. 개인화 정보가 없으면 서버가 인기순으로 대체합니다. */

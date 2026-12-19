@@ -85,22 +85,19 @@ function seedCourseSearchQueries(queryClient: QueryClient) {
     if (scope !== courseSearchQueryKey[0] || action !== courseSearchQueryKey[1]) return;
     const courses = searchCourseFixtures(params as CourseListParams);
 
-    if (kind === 'all') {
-      event.query.setData(courses);
-    } else if (kind === 'list') {
-      event.query.setData({
-        pages: [
-          {
-            content: courses,
-            page: 0,
-            size: courses.length || 1,
-            totalElements: courses.length,
-            totalPages: 1,
-          },
-        ],
-        pageParams: [0],
-      });
-    }
+    if (kind !== 'all' && kind !== 'list') return;
+    event.query.setData({
+      pages: [
+        {
+          content: courses,
+          page: 0,
+          size: courses.length || 1,
+          totalElements: courses.length,
+          totalPages: 1,
+        },
+      ],
+      pageParams: [0],
+    });
   });
 }
 

@@ -5,6 +5,7 @@ import {
   getCourseCardPlaces,
   getCourseCardTags,
   MAX_COURSE_CARD_PLACES,
+  uniqueCoursesById,
 } from './course';
 import {
   canChangeCourseHomeSort,
@@ -132,5 +133,17 @@ describe('임시 코스 데이터', () => {
     expect(new Set(popularCourses.map((course) => course.id))).toEqual(
       new Set(recommendedCourses.map((course) => course.id)),
     );
+  });
+});
+
+describe('페이지로 받은 코스 합치기', () => {
+  it('같은 코스가 다음 페이지에 다시 오면 처음 나온 위치에 한 번만 남긴다', () => {
+    const [first, second, third] = popularCourses;
+    if (!first || !second || !third) throw new Error('인기 코스 임시 데이터가 부족합니다.');
+
+    // 1페이지를 본 뒤 코스가 하나 추가되면 1페이지 마지막 코스가 2페이지 첫 번째로 밀려옵니다.
+    const merged = uniqueCoursesById([first, second, second, third]);
+
+    expect(merged.map((course) => course.id)).toEqual([first.id, second.id, third.id]);
   });
 });

@@ -73,3 +73,13 @@ export function formatCourseDate(date: string) {
 export function getCourseNeighborhood(region: string) {
   return region.trim().split(/\s+/).at(-1) ?? '';
 }
+
+/**
+ * 여러 페이지에서 받은 코스를 처음 나온 순서대로 합치고, 같은 코스는 한 번만 남깁니다.
+ *
+ * 페이지를 나눠 받는 사이에 코스가 추가·삭제되면 앞 페이지의 코스가 다음 페이지에 다시 올 수 있습니다.
+ * @param courses 페이지 순서대로 이어 붙인 코스 목록
+ */
+export function uniqueCoursesById<T extends Pick<CourseSummary, 'id'>>(courses: readonly T[]): T[] {
+  return Array.from(new Map(courses.map((course) => [course.id, course] as const)).values());
+}
